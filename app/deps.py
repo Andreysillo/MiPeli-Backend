@@ -6,6 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth import Verifier, firebase_verifier
+from app.clients.tmdb import TmdbClient
 from app.config import settings
 from app.repositories.memory import MemorySurveyRepository
 from app.repositories.mongo import MongoSurveyRepository
@@ -42,3 +43,11 @@ def get_surveys(request: Request) -> SurveyRepository:
     db = getattr(request.app.state, "db", None)
     # ponytail: en memoria se pierde al reiniciar; solo para desarrollo sin base
     return MongoSurveyRepository(db["surveys"]) if db is not None else _memory_repo()
+
+
+def get_tmdb(request: Request) -> TmdbClient:
+    """El cliente de TMDB que abrió el lifespan (uno para toda la app)."""
+    tmdb = getattr(request.app.state, "tmdb", None)
+    if tmdb is None:
+        raise HTTPException(503, "TMDB no está configurado")
+    return tmdb
