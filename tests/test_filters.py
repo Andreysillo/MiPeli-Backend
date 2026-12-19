@@ -1,0 +1,43 @@
+from app.schemas import Answers
+from app.services.filters import discover_params
+
+PROVIDERS = {"Netflix": [8], "HBO Max": [1899], "ViX": [457]}
+
+
+def answers(**kw):
+    base = dict(
+        moods=[], company="solo", avoid=[], duelPicks=[], liked=[], boosted=[], disliked=[], seen=[], numMovies=5,
+    )
+    return Answers(**(base | kw))
+
+
+def test_moods_become_or_genres():
+    p = discover_params(answers(moods=["tension"]), [], PROVIDERS)
+    assert p["with_genres"] == "53|80|9648"  # Thriller, Crimen, Misterio
+    assert "without_genres" not in p and "with_watch_providers" not in p
+
+
+def test_avoid_and_family_ban_are_excluded_and_never_wanted():
+    p = discover_params(answers(moods=["tension", "laugh"], company="family", avoid=["Romance"]), [], PROVIDERS)
+    # La familia prohíbe Terror, Thriller y Crimen: del ánimo "tensión" solo queda Misterio
+    assert p["with_genres"] == "35|9648"
+    assert p["without_genres"] == "27,53,80,10749"
+
+
+def test_runtime_and_quality_floor():
+    p = discover_params(answers(maxRuntime=100), [], PROVIDERS)
+    assert p["with_runtime.lte"] == 100 and p["vote_count.gte"] == 300 and p["vote_average.gte"] == 6.3
+    assert "with_runtime.lte" not in discover_params(answers(), [], PROVIDERS)
+
+
+def test_platforms_filter_with_region_and_subscription_types():
+    p = discover_params(answers(), ["Netflix", "HBO Max"], PROVIDERS)
+    assert p["with_watch_providers"] == "8|1899" and p["watch_region"] == "CR"
+    assert p["with_watch_monetization_types"] == "flatrate|free|ads"
+
+
+def test_anywhere_cinema_only_or_unknown_platforms_do_not_filter():
+    for owned in ([], ["Cine"], ["Claro video"], ["Cine", "Claro video"]):
+        assert "with_watch_providers" not in discover_params(answers(), owned, PROVIDERS), owned
+    # Mezcla: filtra solo por las que TMDB sí conoce
+    assert discover_params(answers(), ["Cine", "ViX", "Claro video"], PROVIDERS)["with_watch_providers"] == "457"
