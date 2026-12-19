@@ -3,19 +3,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.cache import get_or_fetch
+from tests.conftest import FakeColl
 
 TTL = timedelta(hours=12)
-
-
-class FakeColl:  # solo lo que usa get_or_fetch
-    def __init__(self):
-        self.docs = {}
-
-    async def find_one(self, q):
-        return self.docs.get(q["_id"])
-
-    async def replace_one(self, q, doc, upsert=False):
-        self.docs[q["_id"]] = doc
 
 
 def fetcher(value=None, fail=False):
