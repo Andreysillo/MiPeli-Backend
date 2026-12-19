@@ -41,3 +41,17 @@ def test_anywhere_cinema_only_or_unknown_platforms_do_not_filter():
         assert "with_watch_providers" not in discover_params(answers(), owned, PROVIDERS), owned
     # Mezcla: filtra solo por las que TMDB sí conoce
     assert discover_params(answers(), ["Cine", "ViX", "Claro video"], PROVIDERS)["with_watch_providers"] == "457"
+
+
+def test_cozy_requires_animation_or_family():
+    assert discover_params(answers(moods=["cozy"]), [], PROVIDERS)["with_genres"] == "16|10751"
+    assert discover_params(answers(moods=["cozy"], company="family"), [], PROVIDERS)["with_genres"] == "16|10751"
+
+
+def test_cozy_as_a_couple_also_allows_romance():
+    assert discover_params(answers(moods=["cozy"], company="couple"), [], PROVIDERS)["with_genres"] == "16|10749|10751"
+
+
+def test_cozy_with_another_mood_keeps_both():
+    # Acurrucarme + reír: animación, familia o comedia
+    assert discover_params(answers(moods=["cozy", "laugh"]), [], PROVIDERS)["with_genres"] == "16|35|10751"

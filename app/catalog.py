@@ -22,6 +22,11 @@ MOOD_GENRES: dict[str, list[str]] = {
     "real": ["Documental"],
 }
 
+# Ánimos cuyo filtro es más estricto que sus géneros: para "acurrucarme" no basta una aventura cualquiera,
+# tiene que ser animación o familiar (o romance, si se ve en pareja). Los demás géneros del ánimo solo suben el puntaje.
+MOOD_REQUIRED: dict[str, list[str]] = {"cozy": ["Animación", "Familia"]}
+MOOD_REQUIRED_BY_COMPANY: dict[tuple[str, str], list[str]] = {("cozy", "couple"): ["Romance"]}
+
 # Lo que suma y lo que excluye cada compañía (companyRules en survey.ts)
 COMPANY_RULES: dict[str, dict[str, list[str]]] = {
     "solo": {"boost": [], "ban": []},
