@@ -1,0 +1,300 @@
+{
+ "id": 496243,
+ "title": "Parasite",
+ "original_title": "기생충",
+ "release_date": "2019-05-30",
+ "runtime": 133,
+ "overview": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
+ "poster_path": "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+ "imdb_id": "tt6751668",
+ "genres": [
+  {
+   "id": 35,
+   "name": "Comedy"
+  },
+  {
+   "id": 53,
+   "name": "Thriller"
+  },
+  {
+   "id": 18,
+   "name": "Drama"
+  }
+ ],
+ "production_countries": [
+  {
+   "iso_3166_1": "KR",
+   "name": "South Korea"
+  }
+ ],
+ "credits": {
+  "cast": [
+   {
+    "adult": false,
+    "gender": 2,
+    "id": 20738,
+    "known_for_department": "Acting",
+    "name": "Song Kang-ho",
+    "original_name": "송강호",
+    "popularity": 3.616,
+    "profile_path": "/kBM9UTPYXUA2RNk210DXhztLFns.jpg",
+    "cast_id": 0,
+    "character": "Kim Ki-taek",
+    "credit_id": "5a4db31fc3a3683b82003a00",
+    "order": 0
+   },
+   {
+    "adult": false,
+    "gender": 2,
+    "id": 115290,
+    "known_for_department": "Acting",
+    "name": "Lee Sun-kyun",
+    "original_name": "이선균",
+    "popularity": 2.8917,
+    "profile_path": "/nHFBbSFohzOUOvMxPVwe3Es2nJw.jpg",
+    "cast_id": 2,
+    "character": "Park Dong-ik",
+    "credit_id": "5bcf34f9c3a3686637014df3",
+    "order": 1
+   },
+   {
+    "adult": false,
+    "gender": 1,
+    "id": 556435,
+    "known_for_department": "Acting",
+    "name": "Cho Yeo-jeong",
+    "original_name": "조여정",
+    "popularity": 4.8259,
+    "profile_path": "/5MgWM8pkUiYkj9MEaEpO0Ir1FD9.jpg",
+    "cast_id": 3,
+    "character": "Yeon-kyo",
+    "credit_id": "5bcf351f92514172df0118e1",
+    "order": 2
+   },
+   {
+    "adult": false,
+    "gender": 2,
+    "id": 1255881,
+    "known_for_department": "Acting",
+    "name": "Choi Woo-shik",
+    "original_name": "최우식",
+    "popularity": 4.625,
+    "profile_path": "/9mZ9DNopxpCLUjXd0rLd42TLamw.jpg",
+    "cast_id": 4,
+    "character": "Ki-woo",
+    "credit_id": "5bcf358dc3a368662f013901",
+    "order": 3
+   },
+   {
+    "adult": false,
+    "gender": 1,
+    "id": 1442583,
+    "known_for_department": "Acting",
+    "name": "Park So-dam",
+    "original_name": "박소담",
+    "popularity": 3.2537,
+    "profile_path": "/fGVOikpvivopeATDy6ZzLdKYXDu.jpg",
+    "cast_id": 5,
+    "character": "Ki-jung",
+    "credit_id": "5bcf359b0e0a26624f012c00",
+    "order": 4
+   },
+   {
+    "adult": false,
+    "gender": 1,
+    "id": 1572354,
+    "known_for_department": "Acting",
+    "name": "Lee Jung-eun",
+    "original_name": "이정은",
+    "popularity": 3.5018,
+    "profile_path": "/4r3K47UpSmzZ5t9cyTRRqRl9rdz.jpg",
+    "cast_id": 8,
+    "character": "Moon-gwang",
+    "credit_id": "5bcfb7620e0a266245022d44",
+    "order": 5
+   },
+   {
+    "adult": false,
+    "gender": 1,
+    "id": 2158882,
+    "known_for_department": "Acting",
+    "name": "Jang Hye-jin",
+    "original_name": "장혜진",
+    "popularity": 3.0398,
+    "profile_path": "/pZiQXSWwo9F4gncHfa1yw0CQjxk.jpg",
+    "cast_id": 7,
+    "character": "Chung-sook",
+    "credit_id": "5bcfb74bc3a36866370257e5",
+    "order": 6
+   }
+  ],
+  "crew": [
+   {
+    "adult": false,
+    "gender": 2,
+    "id": 21684,
+    "known_for_department": "Directing",
+    "name": "Bong Joon Ho",
+    "original_name": "봉준호",
+    "popularity": 4.6263,
+    "profile_path": "/stwnTvZAoD8gEJEDHpDQyLCyDy5.jpg",
+    "credit_id": "5e85d1bf5294e700114ad77f",
+    "department": "Directing",
+    "job": "Director"
+   }
+  ]
+ },
+ "release_dates": {
+  "results": [
+   {
+    "iso_3166_1": "KR",
+    "release_dates": [
+     {
+      "certification": "15",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "",
+      "release_date": "2019-05-30T00:00:00.000Z",
+      "type": 3
+     },
+     {
+      "certification": "15",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "",
+      "release_date": "2019-08-06T00:00:00.000Z",
+      "type": 4
+     },
+     {
+      "certification": "15",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "Black-and-White Edition",
+      "release_date": "2020-04-29T00:00:00.000Z",
+      "type": 3
+     },
+     {
+      "certification": "15",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "Blu-ray / DVD",
+      "release_date": "2021-01-30T00:00:00.000Z",
+      "type": 5
+     }
+    ]
+   },
+   {
+    "iso_3166_1": "US",
+    "release_dates": [
+     {
+      "certification": "",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "Telluride Film Festival",
+      "release_date": "2019-08-30T00:00:00.000Z",
+      "type": 1
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "",
+      "release_date": "2019-10-11T00:00:00.000Z",
+      "type": 2
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "",
+      "release_date": "2020-01-14T00:00:00.000Z",
+      "type": 4
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "4K Ultra HD",
+      "release_date": "2020-06-02T00:00:00.000Z",
+      "type": 5
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "",
+      "release_date": "2019-11-01T00:00:00.000Z",
+      "type": 3
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "Blu-ray / DVD (Criterion Collection)",
+      "release_date": "2020-10-27T00:00:00.000Z",
+      "type": 5
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "Blu-ray / DVD",
+      "release_date": "2020-01-28T00:00:00.000Z",
+      "type": 5
+     },
+     {
+      "certification": "R",
+      "descriptors": [],
+      "iso_639_1": "",
+      "note": "",
+      "release_date": "2025-02-07T00:00:00.000Z",
+      "type": 2
+     }
+    ]
+   }
+  ]
+ },
+ "translations": {
+  "translations": [
+   {
+    "iso_3166_1": "US",
+    "iso_639_1": "en",
+    "name": "English",
+    "english_name": "English",
+    "data": {
+     "homepage": "https://www.parasite-movie.com/",
+     "overview": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
+     "runtime": 133,
+     "tagline": "Act like you own the place.",
+     "title": "Parasite"
+    }
+   },
+   {
+    "iso_3166_1": "ES",
+    "iso_639_1": "es",
+    "name": "Español",
+    "english_name": "Spanish",
+    "data": {
+     "homepage": "https://laaventuraaudiovisual.com/parasitos/",
+     "overview": "Tanto Gi Taek (Song Kang-ho) como su familia están sin trabajo. Cuando su hijo mayor, Gi Woo (Choi Woo-sik), empieza a dar clases particulares en casa de Park (Lee Seon-gyun), las dos familias, que tienen mucho en común pese a pertenecer a dos mundos totalmente distintos, comienzan una interrelación de resultados imprevisibles.",
+     "runtime": 132,
+     "tagline": "Descubre al impostor.",
+     "title": "Parásitos"
+    }
+   },
+   {
+    "iso_3166_1": "MX",
+    "iso_639_1": "es",
+    "name": "Español",
+    "english_name": "Spanish",
+    "data": {
+     "homepage": "",
+     "overview": "Tanto Gi Taek como su familia están sin trabajo. Cuando su hijo mayor, Gi Woo, empieza a recibir clases particulares en casa de Park, las dos familias, que tienen mucho en común pese a pertenecer a dos mundos totalmente distintos, comienzan una interrelación de resultados impresivibles.",
+     "runtime": 132,
+     "tagline": "Actúa como si fueras dueño del lugar.",
+     "title": "Parásitos"
+    }
+   }
+  ]
+ }
+}

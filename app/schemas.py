@@ -25,6 +25,28 @@ class Answers(BaseModel):
     numMovies: Annotated[int, Field(ge=1, le=10)]
 
 
+Lang = Literal["es", "en"]
+
+
+class Candidate(BaseModel):
+    """Una película candidata, con la forma de `Movie` del frontend. El puntaje lo calcula el frontend."""
+
+    id: int  # id de TMDB
+    title: str
+    year: int | None = None
+    director: str | None = None
+    cast: list[str] = []
+    genres: list[str] = []  # nombres del frontend (catalog.GENRES)
+    runtime: int | None = None
+    country: str | None = None  # código ISO del primer país de producción
+    overview: str = ""  # en el idioma pedido
+    poster: str | None = None  # URL completa en image.tmdb.org
+    imdbId: str | None = None
+    imdb: float | None = None  # nota de IMDb (OMDb), si se pudo obtener
+    platforms: list[str] = []  # nombres del frontend; "Cine" va primero si está en cartelera
+    viaAnchors: list[int] = []  # ids de las anclas que la recomendaron
+
+
 class Survey(BaseModel):
     id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     at: int  # ms desde epoch, como Date.now() del frontend

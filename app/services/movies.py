@@ -1,0 +1,85 @@
+from datetime import timedelta
+
+from app.cache import get_or_fetch
+from app.catalog import GENRE_NAMES, REGION
+from app.schemas import Candidate, Lang
+from app.services.reference import platform_name
+
+MOVIE_TTL = timedelta(days=30)
+WATCH_TTL = timedelta(hours=12)
+POSTER_BASE = "https://image.tmdb.org/t/p/w500"
+# Para cada idioma de la interfaz, las traducciones de TMDB en orden de preferencia (país); None = cualquiera
+TRANSLATIONS: dict[str, list[str | None]] = {"es": ["MX", "ES", None], "en": ["US", "GB", None]}
+MAX_CAST = 5
+WATCH_KINDS = ("flatrate", "free", "ads")
+APPEND = "credits,release_dates,translations"  # suscripción o gratis; alquiler y compra no cuentan
+
+
+def localized(raw: dict, lang: Lang) -> tuple[str, str]:
+    """Título y sinopsis en el idioma pedido, tomados de las traducciones de TMDB (si faltan, los de la respuesta)."""
+    found = [t for t in raw.get("translations", {}).get("translations", []) if t.get("iso_639_1") == lang]
+    for country in TRANSLATIONS[lang]:
+        for t in found:
+            data = t.get("data", {})
+            if (country is None or t.get("iso_3166_1") == country) and (data.get("title") or data.get("overview")):
+                return data.get("title") or raw.get("title") or "", data.get("overview") or raw.get("overview") or ""
+    return raw.get("title") or raw.get("original_title") or "", raw.get("overview") or ""
+
+
+def to_candidate(raw: dict, lang: Lang) -> Candidate:
+    """Convierte el detalle de TMDB (en inglés, con credits y translations) en una Candidate. Función pura.
+    El detalle se pide en inglés porque en español TMDB da el reparto con su nombre original (p. ej. en coreano)."""
+    crew = raw.get("credits", {}).get("crew", [])
+    countries = raw.get("production_countries") or []
+    date = raw.get("release_date") or ""
+    poster = raw.get("poster_path")
+    title, overview = localized(raw, lang)
+    return Candidate(
+        id=raw["id"],
+        title=title,
+        year=int(date[:4]) if date[:4].isdigit() else None,
+        director=next((c["name"] for c in crew if c.get("job") == "Director"), None),
+        cast=[c["name"] for c in raw.get("credits", {}).get("cast", [])[:MAX_CAST]],
+        genres=[GENRE_NAMES[g["id"]] for g in raw.get("genres", []) if g["id"] in GENRE_NAMES],
+        runtime=raw.get("runtime") or None,
+        country=countries[0]["iso_3166_1"] if countries else None,
+        overview=overview,
+        poster=f"{POSTER_BASE}{poster}" if poster else None,
+        imdbId=raw.get("imdb_id") or None,
+    )
+
+
+def region_releases(raw: dict) -> list[dict]:
+    """Estrenos de la película en CR ({type, date}), para saber después si está en cines."""
+    for r in raw.get("release_dates", {}).get("results", []):
+        if r.get("iso_3166_1") == REGION:
+            return [{"type": d.get("type"), "date": d.get("release_date", "")[:10]} for d in r.get("release_dates", [])]
+    return []
+
+
+def watch_platforms(raw: dict) -> list[str]:
+    """Plataformas del frontend donde se puede ver en CR (sin repetir, en el orden de TMDB)."""
+    cr = raw.get("results", {}).get(REGION, {})
+    names = [platform_name(p.get("provider_name", "")) for kind in WATCH_KINDS for p in cr.get(kind, [])]
+    return list(dict.fromkeys(n for n in names if n))
+
+
+async def get_movie(tmdb, cache, movie_id: int, lang: Lang) -> dict:
+    """La película normalizada en el idioma pedido, más sus estrenos en CR.
+    Una sola llamada a TMDB sirve para los dos idiomas; la caché (30 días) guarda solo lo que se usa."""
+
+    async def fetch():
+        raw = await tmdb.get(f"/movie/{movie_id}", language="en-US", append_to_response=APPEND)
+        return {**{lg: to_candidate(raw, lg).model_dump() for lg in TRANSLATIONS}, "releases": region_releases(raw)}
+
+    doc = await get_or_fetch(cache, f"tmdb:movie:{movie_id}", MOVIE_TTL, fetch)
+    return {"movie": doc[lang], "releases": doc["releases"]}
+
+
+async def get_platforms(tmdb, cache, movie_id: int) -> list[str]:
+    """Dónde se puede ver hoy en CR. Caché de 12 h (cambia más seguido que los datos de la película)."""
+
+    async def fetch():
+        return watch_platforms(await tmdb.get(f"/movie/{movie_id}/watch/providers"))
+
+    return await get_or_fetch(cache, f"tmdb:watch:{movie_id}", WATCH_TTL, fetch)
