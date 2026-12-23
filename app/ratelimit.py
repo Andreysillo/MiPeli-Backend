@@ -8,9 +8,13 @@ MAX_TRACKED = 10_000  # IPs guardadas antes de limpiar las que ya no tienen peti
 
 
 def client_ip(request: Request) -> str:
-    """La IP del cliente. Render está detrás de un proxy: la real es el primer valor de X-Forwarded-For."""
+    """La IP del cliente. Render está detrás de Cloudflare, que escribe CF-Connecting-IP y pisa lo que mande
+    el cliente. X-Forwarded-For no sirve allí: Render deja pasar el que manda el cliente y solo le agrega
+    valores (comprobado en producción: cambiando ese encabezado se saltaba el límite). Sin Cloudflare (local)
+    se usa el primer valor de X-Forwarded-For o la IP de la conexión."""
+    cf = request.headers.get("cf-connecting-ip", "").strip()
     forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "unknown")
+    return cf or forwarded or (request.client.host if request.client else "unknown")
 
 
 class RateLimit:
@@ -18,8 +22,7 @@ class RateLimit:
     responde 429 con Retry-After. Se usa como dependencia: `Depends(RateLimit(10, 60))`."""
 
     # ponytail: vive en la memoria de cada instancia (se reinicia con el deploy y no se comparte entre
-    # instancias) y X-Forwarded-For lo puede falsear el cliente. Protege la cuota de TMDB y OMDb de abusos
-    # casuales, no de un ataque; si hace falta más, Redis o el rate limiting del proxy.
+    # instancias). Con una sola instancia en Render alcanza; con varias, pasar el contador a Redis.
 
     def __init__(self, limit: int, window: float, clock: Callable[[], float] = time.monotonic):
         self.limit, self.window, self._clock = limit, window, clock

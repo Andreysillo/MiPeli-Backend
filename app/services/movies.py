@@ -1,7 +1,9 @@
+import asyncio
 from datetime import timedelta
 
 from app.cache import get_or_fetch
 from app.catalog import GENRE_NAMES, REGION
+from app.clients.tmdb import TmdbError
 from app.schemas import Candidate, Lang
 from app.services.reference import platform_name
 
@@ -122,3 +124,16 @@ async def search_movies(tmdb, cache, q: str, lang: Lang) -> list[dict]:
         for m in results:
             found.setdefault(m["id"], m)  # gana el título del idioma pedido
     return sorted(found.values(), key=lambda m: -m["votes"])[:MAX_RESULTS]
+
+
+async def get_candidates(tmdb, cache, ids: list[int], lang: Lang) -> dict[int, Candidate]:
+    """Varias películas a la vez (solo datos, sin plataformas ni nota). Las que fallan en TMDB se omiten."""
+
+    async def one(mid: int) -> Candidate | None:
+        try:
+            return Candidate(**(await get_movie(tmdb, cache, mid, lang))["movie"])
+        except TmdbError:
+            return None
+
+    found = await asyncio.gather(*(one(mid) for mid in dict.fromkeys(ids)))
+    return {m.id: m for m in found if m}

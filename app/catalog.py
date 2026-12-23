@@ -57,3 +57,16 @@ PLATFORM_ALIASES: dict[str, str] = {
 }
 CINEMA = "Cine"  # no es un proveedor de TMDB: se calcula aparte (cartelera de CR)
 REGION = "CR"
+
+# Duelos y sugerencias de la encuesta (duels y suggestions en survey.ts), como ids de TMDB
+DUELS: list[tuple[int, int]] = [
+    (807, 194),  # Seven / Amélie
+    (27205, 115),  # Inception / The Big Lebowski
+    (496243, 129),  # Parasite / Spirited Away
+    (949, 76),  # Heat / Before Sunrise
+]
+SUGGESTIONS: list[int] = [
+    496243, 27205, 157336, 354912,  # Parasite, Inception, Interstellar, Coco
+    419430, 313369, 244786, 129,  # Get Out, La La Land, Whiplash, Spirited Away
+    670, 545611, 120467, 807,  # Oldboy, Everything Everywhere All at Once, The Grand Budapest Hotel, Seven
+]
