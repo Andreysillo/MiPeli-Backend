@@ -6,6 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth import Verifier, firebase_verifier
+from app.cache import MemoryCache
 from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
 from app.config import settings
@@ -57,3 +58,14 @@ def get_tmdb(request: Request) -> TmdbClient:
 def get_omdb(request: Request) -> OmdbClient | None:
     """El cliente de OMDb, o None sin OMDB_KEY: la nota de IMDb es opcional y se recomienda igual sin ella."""
     return getattr(request.app.state, "omdb", None)
+
+
+@lru_cache
+def _memory_cache() -> MemoryCache:
+    return MemoryCache()
+
+
+def get_cache(request: Request):
+    """La colección "cache" de Mongo, o una en memoria si no hay base (desarrollo local)."""
+    db = getattr(request.app.state, "db", None)
+    return db["cache"] if db is not None else _memory_cache()

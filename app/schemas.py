@@ -47,6 +47,15 @@ class Candidate(BaseModel):
     viaAnchors: list[int] = []  # ids de las anclas que la recomendaron
 
 
+class RecommendRequest(BaseModel):
+    """Lo que manda el frontend para recomendar: las respuestas (con ids de TMDB), las plataformas que tiene hoy
+    (vacío = "Recomiéndame donde sea") y el idioma de la interfaz."""
+
+    answers: Answers
+    ownedPlatforms: Annotated[list[Annotated[str, StringConstraints(max_length=40)]], Field(max_length=20)] = []
+    lang: Lang = "es"
+
+
 class Survey(BaseModel):
     id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     at: int  # ms desde epoch, como Date.now() del frontend

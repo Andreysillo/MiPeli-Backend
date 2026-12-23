@@ -9,7 +9,7 @@ from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
 from app.config import settings
 from app.repositories.mongo import MongoSurveyRepository
-from app.routes import surveys
+from app.routes import recommend, surveys
 
 
 @asynccontextmanager
@@ -48,3 +48,4 @@ async def health():
 
 
 app.include_router(surveys.router)
+app.include_router(recommend.router)

@@ -27,3 +27,18 @@ async def get_or_fetch(coll, key: str, ttl: timedelta, fetch):
 
 async def ensure_indexes(coll) -> None:
     await coll.create_index("fetched_at", expireAfterSeconds=int(CLEANUP.total_seconds()))
+
+
+class MemoryCache:
+    """La colección "cache" en memoria, con lo que usa get_or_fetch. Para desarrollo sin MONGODB_URI y pruebas."""
+
+    # ponytail: crece sin límite y se pierde al reiniciar; en producción siempre está Mongo
+
+    def __init__(self):
+        self.docs = {}
+
+    async def find_one(self, q):
+        return self.docs.get(q["_id"])
+
+    async def replace_one(self, q, doc, upsert=False):
+        self.docs[q["_id"]] = doc
