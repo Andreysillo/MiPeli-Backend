@@ -16,6 +16,9 @@ POSTER_BASE = "https://image.tmdb.org/t/p/w500"
 # Para cada idioma de la interfaz, las traducciones de TMDB en orden de preferencia (país); None = cualquiera
 TRANSLATIONS: dict[str, list[str | None]] = {"es": ["MX", "ES", None], "en": ["US", "GB", None]}
 MAX_CAST = 5
+AND = {"es": "y", "en": "and"}
+# Versión de lo que se guarda por película: se sube cuando cambia su forma, para no servir copias viejas
+MOVIE_KEY = "tmdb:movie:v2:{}"
 WATCH_KINDS = ("flatrate", "free", "ads")
 APPEND = "credits,release_dates,translations"  # suscripción o gratis; alquiler y compra no cuentan
 
@@ -31,6 +34,14 @@ def localized(raw: dict, lang: Lang) -> tuple[str, str]:
     return raw.get("title") or raw.get("original_title") or "", raw.get("overview") or ""
 
 
+def join_names(names: list[str], lang: Lang) -> str | None:
+    """"A", "A y B", "A, B y C" (o con "and" en inglés)."""
+    names = list(dict.fromkeys(names))
+    if len(names) < 2:
+        return names[0] if names else None
+    return f"{', '.join(names[:-1])} {AND[lang]} {names[-1]}"
+
+
 def to_candidate(raw: dict, lang: Lang) -> Candidate:
     """Convierte el detalle de TMDB (en inglés, con credits y translations) en una Candidate. Función pura.
     El detalle se pide en inglés porque en español TMDB da el reparto con su nombre original (p. ej. en coreano)."""
@@ -43,7 +54,7 @@ def to_candidate(raw: dict, lang: Lang) -> Candidate:
         id=raw["id"],
         title=title,
         year=int(date[:4]) if date[:4].isdigit() else None,
-        director=next((c["name"] for c in crew if c.get("job") == "Director"), None),
+        director=join_names([c["name"] for c in crew if c.get("job") == "Director"], lang),
         cast=[c["name"] for c in raw.get("credits", {}).get("cast", [])[:MAX_CAST]],
         genres=[GENRE_NAMES[g["id"]] for g in raw.get("genres", []) if g["id"] in GENRE_NAMES],
         runtime=raw.get("runtime") or None,
@@ -77,7 +88,7 @@ async def get_movie(tmdb, cache, movie_id: int, lang: Lang) -> dict:
         raw = await tmdb.get(f"/movie/{movie_id}", language="en-US", append_to_response=APPEND)
         return {**{lg: to_candidate(raw, lg).model_dump() for lg in TRANSLATIONS}, "releases": region_releases(raw)}
 
-    doc = await get_or_fetch(cache, f"tmdb:movie:{movie_id}", MOVIE_TTL, fetch)
+    doc = await get_or_fetch(cache, MOVIE_KEY.format(movie_id), MOVIE_TTL, fetch)
     return {"movie": doc[lang], "releases": doc["releases"]}
 
 

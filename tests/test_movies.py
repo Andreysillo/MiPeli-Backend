@@ -1,7 +1,15 @@
 import json
 from pathlib import Path
 
-from app.services.movies import get_movie, get_platforms, localized, region_releases, to_candidate, watch_platforms
+from app.services.movies import (
+    get_movie,
+    get_platforms,
+    join_names,
+    localized,
+    region_releases,
+    to_candidate,
+    watch_platforms,
+)
 
 FIX = Path(__file__).parent / "fixtures"
 MOVIE = json.loads((FIX / "tmdb_movie_parasite.json").read_text(encoding="utf-8"))
@@ -71,3 +79,10 @@ async def test_get_platforms_is_cached(cache):
     assert await get_platforms(tmdb, cache, 496243) == ["Netflix", "Prime Video"]
     await get_platforms(tmdb, cache, 496243)
     assert len(tmdb.calls) == 1
+
+
+def test_every_director_is_credited_in_the_interface_language():
+    assert join_names(["Daniel Kwan", "Daniel Scheinert"], "es") == "Daniel Kwan y Daniel Scheinert"
+    assert join_names(["A", "B", "C", "A"], "en") == "A, B and C"
+    assert join_names(["Bong Joon Ho"], "es") == "Bong Joon Ho"
+    assert join_names([], "es") is None
