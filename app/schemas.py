@@ -56,6 +56,15 @@ class RecommendRequest(BaseModel):
     lang: Lang = "es"
 
 
+class SearchResult(BaseModel):
+    """Un resultado de búsqueda, liviano: lo justo para elegir la película en la encuesta."""
+
+    id: int
+    title: str
+    year: int | None = None
+    poster: str | None = None
+
+
 class Survey(BaseModel):
     id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     at: int  # ms desde epoch, como Date.now() del frontend

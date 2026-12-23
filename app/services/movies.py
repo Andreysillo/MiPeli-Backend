@@ -7,6 +7,9 @@ from app.services.reference import platform_name
 
 MOVIE_TTL = timedelta(days=30)
 WATCH_TTL = timedelta(hours=12)
+SEARCH_TTL = timedelta(hours=12)
+MAX_RESULTS = 8
+TMDB_LANG = {"es": "es-MX", "en": "en-US"}
 POSTER_BASE = "https://image.tmdb.org/t/p/w500"
 # Para cada idioma de la interfaz, las traducciones de TMDB en orden de preferencia (país); None = cualquiera
 TRANSLATIONS: dict[str, list[str | None]] = {"es": ["MX", "ES", None], "en": ["US", "GB", None]}
@@ -83,3 +86,39 @@ async def get_platforms(tmdb, cache, movie_id: int) -> list[str]:
         return watch_platforms(await tmdb.get(f"/movie/{movie_id}/watch/providers"))
 
     return await get_or_fetch(cache, f"tmdb:watch:{movie_id}", WATCH_TTL, fetch)
+
+
+def normalize_query(q: str) -> str:
+    return " ".join(q.split()).lower()
+
+
+async def _search(tmdb, cache, q: str, lang: Lang) -> list[dict]:
+    async def fetch():
+        data = await tmdb.get("/search/movie", query=q, language=TMDB_LANG[lang], include_adult="false")
+        return [
+            {
+                "id": m["id"],
+                "title": m.get("title") or m.get("original_title") or "",
+                "year": int(m["release_date"][:4]) if (m.get("release_date") or "")[:4].isdigit() else None,
+                "poster": f"{POSTER_BASE}{m['poster_path']}" if m.get("poster_path") else None,
+                "votes": m.get("vote_count", 0),
+            }
+            for m in data.get("results", [])
+        ]
+
+    return await get_or_fetch(cache, f"tmdb:search:{lang}:{q}", SEARCH_TTL, fetch)
+
+
+async def search_movies(tmdb, cache, q: str, lang: Lang) -> list[dict]:
+    """Busca en los dos idiomas (en español TMDB no encuentra "parasite", que es como muchos la conocen),
+    junta por id con el título en el idioma pedido y ordena por votos: la relevancia de TMDB pone primero
+    películas casi desconocidas. Caché de 12 h por idioma y búsqueda."""
+    q = normalize_query(q)
+    if not q:
+        return []
+    other: Lang = "en" if lang == "es" else "es"
+    found: dict[int, dict] = {}
+    for results in (await _search(tmdb, cache, q, lang), await _search(tmdb, cache, q, other)):
+        for m in results:
+            found.setdefault(m["id"], m)  # gana el título del idioma pedido
+    return sorted(found.values(), key=lambda m: -m["votes"])[:MAX_RESULTS]
