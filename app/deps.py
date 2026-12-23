@@ -6,6 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth import Verifier, firebase_verifier
+from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
 from app.config import settings
 from app.repositories.memory import MemorySurveyRepository
@@ -51,3 +52,8 @@ def get_tmdb(request: Request) -> TmdbClient:
     if tmdb is None:
         raise HTTPException(503, "TMDB no está configurado")
     return tmdb
+
+
+def get_omdb(request: Request) -> OmdbClient | None:
+    """El cliente de OMDb, o None sin OMDB_KEY: la nota de IMDb es opcional y se recomienda igual sin ella."""
+    return getattr(request.app.state, "omdb", None)

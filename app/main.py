@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pymongo import AsyncMongoClient
 
 from app.cache import ensure_indexes
+from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
 from app.config import settings
 from app.repositories.mongo import MongoSurveyRepository
@@ -21,7 +22,10 @@ async def lifespan(app: FastAPI):
         await MongoSurveyRepository(app.state.db["surveys"]).ensure_indexes()
     # Sin TMDB_TOKEN la API arranca igual (sirve /health y /surveys); las rutas de TMDB responden 503
     app.state.tmdb = TmdbClient(settings.tmdb_token) if settings.tmdb_token else None
+    app.state.omdb = OmdbClient(settings.omdb_key) if settings.omdb_key else None
     yield
+    if app.state.omdb:
+        await app.state.omdb.aclose()
     if app.state.tmdb:
         await app.state.tmdb.aclose()
     if client:
