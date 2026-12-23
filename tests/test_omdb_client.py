@@ -74,3 +74,22 @@ async def test_ratings_are_cached_even_when_missing(cache, value):
     assert await imdb_rating(omdb, cache, "tt1234567") == value
     assert await imdb_rating(omdb, cache, "tt1234567") == value
     assert omdb.calls == 1
+
+
+class Failing:
+    def __init__(self):
+        self.calls = 0
+
+    def __call__(self, req):
+        self.calls += 1
+        return httpx.Response(401, json={"Response": "False", "Error": "Request limit reached!"})
+
+
+async def test_open_breaker_stops_calling_omdb_and_ratings_fall_back_to_none(cache):
+    handler = Failing()
+    c = client(handler)
+    for i in range(5):
+        assert await imdb_rating(c, cache, f"tt100000{i}") is None
+    assert handler.calls == 3  # tras 3 fallos el fusible se abre y OMDb no recibe más llamadas
+    assert cache.docs == {}  # las fallas no se guardan: se vuelve a preguntar cuando OMDb vuelva
+    await c.aclose()
