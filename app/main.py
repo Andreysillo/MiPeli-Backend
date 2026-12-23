@@ -1,7 +1,9 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pymongo import AsyncMongoClient
 
 from app.cache import ensure_indexes
@@ -41,10 +43,27 @@ app.add_middleware(
 )
 
 
-# No toca la base: Render lo llama seguido
+# No toca la base: Render lo llama seguido y, si fallara por Mongo, reiniciaría la API sin motivo
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+DB_PING_TIMEOUT = 2.0
+
+
+# Para un monitor externo (UptimeRobot): comprueba Mongo y, de paso, mantiene activo el cluster gratis de Atlas,
+# que se pausa tras 30 días sin conexiones
+@app.get("/health/db")
+async def health_db():
+    db = getattr(app.state, "db", None)
+    if db is None:
+        return {"status": "ok", "db": "not configured"}
+    try:
+        await asyncio.wait_for(db.command("ping"), DB_PING_TIMEOUT)
+    except Exception:
+        return JSONResponse({"status": "error", "db": "down"}, status_code=503)
+    return {"status": "ok", "db": "ok"}
 
 
 app.include_router(surveys.router)
