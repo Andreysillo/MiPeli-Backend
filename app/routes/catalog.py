@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.catalog import DUELS, SUGGESTIONS
 from app.clients.tmdb import TmdbClient
@@ -14,6 +14,8 @@ router = APIRouter(tags=["catalog"])
 # Pública como /recommend. Más holgado porque se busca mientras se escribe (el frontend debe esperar ~300 ms)
 search_limit = RateLimit(limit=60, window=60)
 survey_limit = RateLimit(limit=30, window=60)
+movies_limit = RateLimit(limit=30, window=60)
+MAX_IDS = 50  # por llamada: el perfil pide en tandas las películas de sus encuestas guardadas
 
 
 @router.get("/search", response_model=list[SearchResult], dependencies=[Depends(search_limit)])
@@ -43,3 +45,20 @@ async def suggestions(tmdb: Tmdb, cache: Cache, lang: Lang = "es"):
     """Películas para tocar si no se les ocurre una favorita."""
     movies = await get_candidates(tmdb, cache, SUGGESTIONS, lang)
     return [movies[i] for i in SUGGESTIONS if i in movies]
+
+
+def parse_ids(raw: str) -> list[int]:
+    """"1,2,3" → [1, 2, 3], sin repetir y en orden. Algo que no sea un id, o más de MAX_IDS, es un 422."""
+    parts = [p.strip() for p in raw.split(",") if p.strip()]
+    if len(parts) > MAX_IDS or not all(p.isdigit() for p in parts):
+        raise HTTPException(422, f"ids: hasta {MAX_IDS} ids de TMDB separados por coma")
+    return list(dict.fromkeys(int(p) for p in parts))
+
+
+@router.get("/movies", response_model=list[Candidate], dependencies=[Depends(movies_limit)])
+async def movies(tmdb: Tmdb, cache: Cache, ids: Annotated[str, Query(max_length=600)] = "", lang: Lang = "es"):
+    """Películas por id de TMDB, en el orden pedido (solo datos, sin plataformas ni nota): las del perfil y las
+    elegidas de una encuesta guardada. Las que TMDB no encuentra se omiten."""
+    wanted = parse_ids(ids)
+    found = await get_candidates(tmdb, cache, wanted, lang)
+    return [found[i] for i in wanted if i in found]

@@ -18,7 +18,7 @@ uvicorn app.main:app --reload
 | `MONGODB_DB` | Database name (`mipeli`) | |
 | `FIREBASE_PROJECT_ID` | Firebase project used to verify ID tokens | `/surveys` can't verify tokens |
 | `CORS_ORIGINS` | Allowed origins, comma separated | Only `http://localhost:8000` |
-| `TMDB_TOKEN` | TMDB API Read Access Token | `/recommend`, `/search` and `/survey/*` answer 503 |
+| `TMDB_TOKEN` | TMDB API Read Access Token | `/recommend`, `/search`, `/survey/*` and `/movies` answer 503 |
 | `OMDB_KEY` | OMDb key, for the IMDb rating | Candidates come without `imdb` |
 
 ## Endpoints
@@ -30,6 +30,7 @@ uvicorn app.main:app --reload
 | `POST /recommend` | Public, so guests also get recommendations | 10 per minute |
 | `GET /search?q=&lang=` | Public | 60 per minute (debounce ~300 ms in the frontend) |
 | `GET /survey/duels?lang=`, `GET /survey/suggestions?lang=` | Public | 30 per minute |
+| `GET /movies?ids=&lang=` | Public | 30 per minute, up to 50 TMDB ids per call |
 | `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` | `Authorization: Bearer <Firebase ID token>` | |
 
 Over the limit the API answers 429 with `Retry-After`. The client IP comes from `CF-Connecting-IP` (Render sits behind Cloudflare), so a forged `X-Forwarded-For` doesn't bypass it. The limit lives in memory: it resets on each deploy or sleep and only holds while there is a single instance.

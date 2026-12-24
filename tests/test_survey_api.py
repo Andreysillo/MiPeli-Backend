@@ -25,6 +25,7 @@ class FakeTmdb:
 @pytest.fixture
 def client(cache, monkeypatch):
     monkeypatch.setattr(catalog.survey_limit, "_hits", {})
+    monkeypatch.setattr(catalog.movies_limit, "_hits", {})
 
     def make(tmdb):
         app.dependency_overrides |= {get_tmdb: lambda: tmdb, get_cache: lambda: cache}
@@ -54,3 +55,29 @@ def test_suggestions_keep_their_order_and_skip_failures(client):
     r = client(FakeTmdb(broken={SUGGESTIONS[1]})).get("/survey/suggestions", params={"lang": "en"})
     assert [m["id"] for m in r.json()] == [SUGGESTIONS[0], *SUGGESTIONS[2:]]
     assert r.json()[0]["title"] == f"m{SUGGESTIONS[0]}"
+
+
+def test_movies_by_id_keep_the_order_and_skip_failures(client):
+    tmdb = FakeTmdb(broken={3})
+    c = client(tmdb)
+    r = c.get("/movies", params={"ids": "5, 3,1,5", "lang": "es"})
+    assert r.status_code == 200
+    assert [m["id"] for m in r.json()] == [5, 1] and r.json()[0]["title"] == "es5"
+    c.get("/movies", params={"ids": "1,5", "lang": "en"})
+    assert tmdb.calls == 3  # 5, 3 y 1 una vez: lo demás sale de la caché
+
+
+@pytest.mark.parametrize("ids", ["1,abc", "-1", ",".join(str(i) for i in range(catalog.MAX_IDS + 1))])
+def test_movies_reject_bad_ids(client, ids):
+    assert client(FakeTmdb()).get("/movies", params={"ids": ids}).status_code == 422
+
+
+def test_movies_without_ids_is_empty(client):
+    assert client(FakeTmdb()).get("/movies").json() == []
+
+
+def test_movies_rate_limit(client):
+    c = client(FakeTmdb())
+    for _ in range(catalog.movies_limit.limit):
+        assert c.get("/movies", params={"ids": "1"}).status_code == 200
+    assert c.get("/movies", params={"ids": "1"}).status_code == 429
