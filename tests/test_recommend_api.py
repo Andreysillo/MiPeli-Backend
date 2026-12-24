@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.deps import get_cache, get_omdb, get_tmdb
 from app.main import app
 from app.routes import recommend as route
@@ -57,8 +58,10 @@ def test_rate_limit_per_ip(c):
 
     for _ in range(route.recommend_limit.limit):
         assert post("1.1.1.1").status_code == 200
-    r = post("1.1.1.1, 10.0.0.1")  # cuenta el primer valor: la IP del cliente
-    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+    headers = {"X-Forwarded-For": "1.1.1.1, 10.0.0.1", "Origin": settings.origins[0]}
+    r = c.post("/recommend", json={"answers": ANSWERS}, headers=headers)
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0  # cuenta el primer valor: la IP del cliente
+    assert "retry-after" in r.headers["Access-Control-Expose-Headers"].lower()  # el navegador puede leerlo
     assert post("2.2.2.2").status_code == 200
 
 

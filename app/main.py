@@ -40,6 +40,7 @@ app.add_middleware(
     allow_origins=settings.origins,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Retry-After"],  # sin esto el navegador no lo deja leer y no se sabe cuánto esperar
 )
 
 
