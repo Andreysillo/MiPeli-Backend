@@ -1,10 +1,8 @@
 import logging
 import time
 from collections.abc import Awaitable, Callable
-from typing import TypeVar
 
 log = logging.getLogger(__name__)
-T = TypeVar("T")
 
 
 class CircuitOpen(Exception):
@@ -29,7 +27,7 @@ class CircuitBreaker:
             return "closed"
         return "open" if self._clock() - self._opened_at < self._cooldown else "half-open"
 
-    async def call(self, fn: Callable[..., Awaitable[T]], *args) -> T:
+    async def call[T](self, fn: Callable[..., Awaitable[T]], *args) -> T:
         state = self.state
         if state == "open":
             raise CircuitOpen(self.name)

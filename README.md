@@ -4,6 +4,8 @@ API for [MiPeli](https://github.com/Andreysillo/MiPeli-Frontend): FastAPI on Ren
 
 ## Run locally
 
+Needs Python 3.12, the version in `.python-version` (CI and Render read it from there).
+
 ```bash
 python -m venv .venv
 .venv/Scripts/activate        # Windows; on Linux/macOS: source .venv/bin/activate

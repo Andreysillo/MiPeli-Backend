@@ -1,7 +1,7 @@
 services:
   - type: web
     name: mipeli-api
-    runtime: python
+    runtime: python # la versión sale de .python-version (último parche de esa versión)
     plan: free
     region: virginia
     buildCommand: pip install -r requirements.txt
@@ -9,8 +9,6 @@ services:
     healthCheckPath: /health
     autoDeployTrigger: checksPass
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.7
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB
