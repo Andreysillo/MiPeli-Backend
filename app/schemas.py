@@ -43,7 +43,7 @@ class Candidate(BaseModel):
     poster: str | None = None  # URL completa en image.tmdb.org
     imdbId: str | None = None
     imdb: float | None = None  # nota de IMDb (OMDb), si se pudo obtener
-    platforms: list[str] = []  # nombres del frontend; "Cine" va primero si está en cartelera
+    platforms: list[str] = []  # nombres del frontend de las plataformas de streaming en CR
     viaAnchors: list[int] = []  # ids de las anclas que la recomendaron
 
 

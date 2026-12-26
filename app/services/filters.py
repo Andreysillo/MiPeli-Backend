@@ -1,4 +1,4 @@
-from app.catalog import CINEMA, COMPANY_RULES, GENRES, MOOD_GENRES, MOOD_REQUIRED, MOOD_REQUIRED_BY_COMPANY, REGION
+from app.catalog import COMPANY_RULES, GENRES, MOOD_GENRES, MOOD_REQUIRED, MOOD_REQUIRED_BY_COMPANY, REGION
 from app.schemas import Answers
 
 # Piso de calidad para discover: sin él salen películas con dos votos
@@ -24,8 +24,8 @@ def discover_params(answers: Answers, owned_platforms: list[str], providers: dic
 
     - El ánimo pide géneros (OR); "acurrucarme" exige animación o familia (o romance en pareja).
     - Lo que se pidió evitar y lo que prohíbe la compañía se excluye.
-    - Las plataformas filtran solo si alguna tiene datos en TMDB: "Cine" se calcula aparte, y elegir solo
-      plataformas que TMDB no lista en CR (Claro video) no debe dejar la búsqueda vacía.
+    - Las plataformas filtran solo si alguna tiene datos en TMDB: elegir solo plataformas que TMDB no lista
+      en CR (Claro video, o el "Cine" que mandaba la app antes) no debe dejar la búsqueda vacía.
     """
     banned = _ids([*answers.avoid, *COMPANY_RULES[answers.company]["ban"]])
     mood_genres = _ids(n for m in answers.moods for n in mood_filter_genres(m, answers.company))
@@ -42,7 +42,7 @@ def discover_params(answers: Answers, owned_platforms: list[str], providers: dic
         params["without_genres"] = ",".join(map(str, banned))
     if answers.maxRuntime:
         params["with_runtime.lte"] = answers.maxRuntime
-    provider_ids = sorted({i for p in owned_platforms if p != CINEMA for i in providers.get(p, [])})
+    provider_ids = sorted({i for p in owned_platforms for i in providers.get(p, [])})
     if provider_ids:
         params |= {
             "watch_region": REGION,

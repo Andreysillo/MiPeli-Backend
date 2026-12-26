@@ -6,7 +6,6 @@ from app.services.movies import (
     get_platforms,
     join_names,
     localized,
-    region_releases,
     to_candidate,
     watch_platforms,
 )
@@ -54,24 +53,15 @@ def test_watch_platforms_keeps_subscriptions_only():
     assert watch_platforms({"results": {}}) == []
 
 
-def test_region_releases():
-    raw = {"release_dates": {"results": [
-        {"iso_3166_1": "US", "release_dates": [{"type": 3, "release_date": "2019-10-11T00:00:00.000Z"}]},
-        {"iso_3166_1": "CR", "release_dates": [{"type": 3, "release_date": "2026-12-04T00:00:00.000Z"}]},
-    ]}}
-    assert region_releases(raw) == [{"type": 3, "date": "2026-12-04"}]
-    assert region_releases(MOVIE) == []
-
-
 async def test_one_tmdb_call_serves_both_languages(cache):
     tmdb = FakeTmdb()
     es = await get_movie(tmdb, cache, 496243, "es")
     en = await get_movie(tmdb, cache, 496243, "en")
-    assert es["movie"]["title"] == "Parásitos" and en["movie"]["title"] == "Parasite"
+    assert es["title"] == "Parásitos" and en["title"] == "Parasite"
     assert len(tmdb.calls) == 1
     path, params = tmdb.calls[0]
     assert path == "/movie/496243" and params["language"] == "en-US"
-    assert params["append_to_response"] == "credits,release_dates,translations"
+    assert params["append_to_response"] == "credits,translations"
 
 
 async def test_get_platforms_is_cached(cache):

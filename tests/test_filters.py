@@ -36,7 +36,7 @@ def test_platforms_filter_with_region_and_subscription_types():
     assert p["with_watch_monetization_types"] == "flatrate|free|ads"
 
 
-def test_anywhere_cinema_only_or_unknown_platforms_do_not_filter():
+def test_anywhere_or_unknown_platforms_do_not_filter():  # "Cine" lo mandaba la app antes
     for owned in ([], ["Cine"], ["Claro video"], ["Cine", "Claro video"]):
         assert "with_watch_providers" not in discover_params(answers(), owned, PROVIDERS), owned
     # Mezcla: filtra solo por las que TMDB sí conoce

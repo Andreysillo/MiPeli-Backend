@@ -1,11 +1,7 @@
-from datetime import date, timedelta
-
 from app.clients.omdb import OmdbError
 from app.clients.tmdb import TmdbError
 from app.schemas import Answers
 from app.services.recommend import MAX_DETAILS, build_candidates, merge, tmdb_ids
-
-RECENT = (date.today() - timedelta(days=5)).isoformat()
 
 
 def answers(**kw):
@@ -19,11 +15,11 @@ def item(mid, genres=(18,)):
 
 
 class FakeTmdb:
-    """TMDB en memoria: recs por ancla, discover, cartelera y detalle/plataformas por id."""
+    """TMDB en memoria: recs por ancla, discover y detalle/plataformas por id."""
 
-    def __init__(self, recs=None, discover=(), cinema=(), runtime=None, platforms=None, released=(), broken=()):
-        self.recs, self.discover, self.cinema = recs or {}, list(discover), list(cinema)
-        self.runtime, self.platforms, self.released, self.broken = runtime or {}, platforms or {}, released, broken
+    def __init__(self, recs=None, discover=(), runtime=None, platforms=None, broken=()):
+        self.recs, self.discover = recs or {}, list(discover)
+        self.runtime, self.platforms, self.broken = runtime or {}, platforms or {}, broken
         self.details = []
 
     async def get(self, path, **params):
@@ -31,8 +27,6 @@ class FakeTmdb:
         if path == "/watch/providers/movie":
             return {"results": [{"provider_id": 8, "provider_name": "Netflix"}]}
         if path == "/discover/movie":
-            if params.get("region") == "CR":
-                return {"results": self.cinema}
             return {"results": self.discover if params["sort_by"] == "popularity.desc" else []}
         mid = int(parts[1])
         if mid in self.broken:
@@ -43,9 +37,8 @@ class FakeTmdb:
             names = self.platforms.get(mid, ["Netflix"])
             return {"results": {"CR": {"flatrate": [{"provider_name": n} for n in names]}}}
         self.details.append(mid)
-        dates = [{"type": 3, "release_date": RECENT}] if mid in self.released else []
         return {"id": mid, "title": f"m{mid}", "runtime": self.runtime.get(mid, 100), "imdb_id": f"tt{mid:07d}",
-                "genres": [{"id": 18}], "release_dates": {"results": [{"iso_3166_1": "CR", "release_dates": dates}]}}
+                "genres": [{"id": 18}]}
 
 
 class FakeOmdb:
@@ -97,13 +90,10 @@ async def test_only_the_first_candidates_get_details(cache):
     assert len(got) == len(tmdb.details) == MAX_DETAILS
 
 
-async def test_runtime_platforms_and_cinema(cache):
-    tmdb = FakeTmdb(
-        discover=[item(20), item(21), item(22)], cinema=[item(30)],
-        runtime={21: 200}, platforms={22: ["Mubi"], 30: []}, released={30},
-    )
+async def test_runtime_and_platforms(cache):
+    tmdb = FakeTmdb(discover=[item(20), item(21), item(22)], runtime={21: 200}, platforms={22: ["Mubi"]})
     got = await build_candidates(tmdb, None, cache, answers(maxRuntime=120), ["Netflix", "Cine"], "es")
-    assert {m.id: m.platforms for m in got} == {20: ["Netflix"], 30: ["Cine"]}  # 21 muy larga, 22 solo en Mubi
+    assert {m.id: m.platforms for m in got} == {20: ["Netflix"]}  # 21 muy larga, 22 solo en Mubi; "Cine" se ignora
 
 
 async def test_platforms_tmdb_does_not_list_do_not_empty_the_results(cache):

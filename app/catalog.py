@@ -55,7 +55,6 @@ PLATFORM_ALIASES: dict[str, str] = {
     "claro video": "Claro video",  # hoy TMDB no lo lista en CR; queda por si aparece
     "pluto tv": "Pluto TV",
 }
-CINEMA = "Cine"  # no es un proveedor de TMDB: se calcula aparte (cartelera de CR)
 REGION = "CR"
 
 # Duelos y sugerencias de la encuesta (duels y suggestions en survey.ts), como ids de TMDB

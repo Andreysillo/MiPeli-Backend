@@ -1,11 +1,10 @@
 import asyncio
 from itertools import zip_longest
 
-from app.catalog import CINEMA, COMPANY_RULES, GENRES
+from app.catalog import COMPANY_RULES, GENRES
 from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Answers, Candidate, Lang
-from app.services.cinema import in_theaters, now_showing, with_cinema
 from app.services.filters import discover_params
 from app.services.movies import get_movie, get_platforms
 from app.services.reference import region_providers
@@ -43,7 +42,7 @@ def shortlist(pool: dict[int, dict], excluded: set[int], banned: set[int]) -> li
 def platform_filter(owned: list[str], providers: dict[str, list[int]]) -> set[str] | None:
     """Las plataformas que se pueden comprobar entre las elegidas, o None si no hay que filtrar
     ("Recomiéndame donde sea", o solo plataformas que TMDB no lista en CR)."""
-    checkable = {p for p in owned if p == CINEMA or p in providers}
+    checkable = {p for p in owned if p in providers}
     return checkable or None
 
 
@@ -59,8 +58,6 @@ async def build_candidates(
     # primero las que recomiendan más anclas a la vez
     sources = [dict(sorted(recs.items(), key=lambda kv: -len(kv[1]["via"])))]
     sources.append(await from_discover(tmdb, cache, discover_params(answers, owned_platforms, providers)))
-    if CINEMA in owned_platforms:
-        sources.append(await now_showing(tmdb, cache))
     picks = shortlist(merge(*sources), excluded, banned)
 
     allowed = platform_filter(owned_platforms, providers)
@@ -69,17 +66,14 @@ async def build_candidates(
     async def complete(mid: int, via: list[int]) -> Candidate | None:
         async with gate:
             try:
-                streaming = await get_platforms(tmdb, cache, mid)
-                if allowed and CINEMA not in allowed and not allowed & set(streaming):
-                    return None  # no está en sus plataformas: ni se pide el detalle ("Cine" sí lo necesita)
+                platforms = await get_platforms(tmdb, cache, mid)
+                if allowed and not allowed & set(platforms):
+                    return None  # no está en sus plataformas: ni se pide el detalle
                 got = await get_movie(tmdb, cache, mid, lang)
-                platforms = with_cinema(streaming, in_theaters(got["releases"]))
             except TmdbError:
                 return None  # si falla una película, el resto sigue
-            movie = Candidate(**{**got["movie"], "platforms": platforms, "viaAnchors": via})
+            movie = Candidate(**{**got, "platforms": platforms, "viaAnchors": via})
             if answers.maxRuntime and movie.runtime and movie.runtime > answers.maxRuntime:
-                return None
-            if allowed and not allowed & set(platforms):
                 return None
             if omdb and movie.imdbId:
                 movie.imdb = await imdb_rating(omdb, cache, movie.imdbId)

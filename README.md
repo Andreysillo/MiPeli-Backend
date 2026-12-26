@@ -49,7 +49,7 @@ Over the limit the API answers 429 with `Retry-After`. The client IP comes from 
 }
 ```
 
-`title`, `overview` and the director separator ("A y B" / "A and B") follow `lang`; `genres` always uses the frontend's Spanish names (`app/catalog.py`), which the frontend translates. `platforms` uses the frontend names, with `"Cine"` first when the movie is in theaters in Costa Rica. `imdb` is `null` when OMDb has no rating or is down.
+`title`, `overview` and the director separator ("A y B" / "A and B") follow `lang`; `genres` always uses the frontend's Spanish names (`app/catalog.py`), which the frontend translates. `platforms` uses the frontend names of the streaming platforms in Costa Rica. `imdb` is `null` when OMDb has no rating or is down.
 
 ## Cache
 
@@ -62,7 +62,6 @@ Everything from TMDB and OMDb goes through `get_or_fetch` (`app/cache.py`) into 
 | Streaming platforms in CR | `tmdb:watch:{id}` | 12 h |
 | CR provider list | `tmdb:providers:CR` | 12 h |
 | Recommendations per anchor, discover pages | `tmdb:recs:{id}`, `tmdb:discover:{params}` | 12 h |
-| CR theater listing | `tmdb:cinema:CR` | 12 h |
 | Search results | `tmdb:search:{lang}:{query}` | 12 h |
 
 OMDb sits behind a circuit breaker: after 3 failures in a row it stops calling for 5 minutes and candidates come without a rating. Its key travels in the URL, so URLs are never logged.
@@ -87,7 +86,7 @@ app/catalog.py       configuration: moods, company rules, genres, platform alias
 app/clients/         TMDB (retries on 429/5xx) and OMDb adapters
 app/resilience.py    circuit breaker (OMDb only)
 app/ratelimit.py     sliding-window limit per IP
-app/services/        filters, sources, cinema, movies and the build_candidates facade
+app/services/        filters, sources, movies and the build_candidates facade
 app/routes/          recommend, catalog (search and survey) and surveys
 tests/               unit tests with fake clients; no network
 render.yaml          Render Blueprint (free plan, health check)

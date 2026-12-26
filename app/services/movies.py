@@ -20,7 +20,7 @@ AND = {"es": "y", "en": "and"}
 # Versión de lo que se guarda por película: se sube cuando cambia su forma, para no servir copias viejas
 MOVIE_KEY = "tmdb:movie:v2:{}"
 WATCH_KINDS = ("flatrate", "free", "ads")
-APPEND = "credits,release_dates,translations"  # suscripción o gratis; alquiler y compra no cuentan
+APPEND = "credits,translations"  # suscripción o gratis; alquiler y compra no cuentan
 
 
 def localized(raw: dict, lang: Lang) -> tuple[str, str]:
@@ -65,14 +65,6 @@ def to_candidate(raw: dict, lang: Lang) -> Candidate:
     )
 
 
-def region_releases(raw: dict) -> list[dict]:
-    """Estrenos de la película en CR ({type, date}), para saber después si está en cines."""
-    for r in raw.get("release_dates", {}).get("results", []):
-        if r.get("iso_3166_1") == REGION:
-            return [{"type": d.get("type"), "date": d.get("release_date", "")[:10]} for d in r.get("release_dates", [])]
-    return []
-
-
 def watch_platforms(raw: dict) -> list[str]:
     """Plataformas del frontend donde se puede ver en CR (sin repetir, en el orden de TMDB)."""
     cr = raw.get("results", {}).get(REGION, {})
@@ -81,15 +73,15 @@ def watch_platforms(raw: dict) -> list[str]:
 
 
 async def get_movie(tmdb, cache, movie_id: int, lang: Lang) -> dict:
-    """La película normalizada en el idioma pedido, más sus estrenos en CR.
+    """La película normalizada en el idioma pedido.
     Una sola llamada a TMDB sirve para los dos idiomas; la caché (30 días) guarda solo lo que se usa."""
 
     async def fetch():
         raw = await tmdb.get(f"/movie/{movie_id}", language="en-US", append_to_response=APPEND)
-        return {**{lg: to_candidate(raw, lg).model_dump() for lg in TRANSLATIONS}, "releases": region_releases(raw)}
+        return {lg: to_candidate(raw, lg).model_dump() for lg in TRANSLATIONS}
 
     doc = await get_or_fetch(cache, MOVIE_KEY.format(movie_id), MOVIE_TTL, fetch)
-    return {"movie": doc[lang], "releases": doc["releases"]}
+    return doc[lang]
 
 
 async def get_platforms(tmdb, cache, movie_id: int) -> list[str]:
@@ -142,7 +134,7 @@ async def get_candidates(tmdb, cache, ids: list[int], lang: Lang) -> dict[int, C
 
     async def one(mid: int) -> Candidate | None:
         try:
-            return Candidate(**(await get_movie(tmdb, cache, mid, lang))["movie"])
+            return Candidate(**await get_movie(tmdb, cache, mid, lang))
         except TmdbError:
             return None
 
