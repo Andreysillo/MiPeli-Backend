@@ -32,7 +32,7 @@ uvicorn app.main:app --reload
 | `POST /recommend` | Public, so guests also get recommendations | 10 per minute |
 | `GET /search?q=&lang=` | Public | 60 per minute (debounce ~300 ms in the frontend) |
 | `GET /survey/duels?lang=`, `GET /survey/suggestions?lang=` | Public | 30 per minute |
-| `GET /movies?ids=&lang=` | Public | 30 per minute, up to 50 TMDB ids per call |
+| `GET /movies?ids=&lang=&watch=` | Public. With `watch=true`, also today's platforms in Costa Rica and the IMDb rating (to reopen a saved survey) | 30 per minute, up to 50 TMDB ids per call (10 with `watch=true`) |
 | `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` | `Authorization: Bearer <Firebase ID token>` | |
 
 Over the limit the API answers 429 with `Retry-After`. The client IP comes from `CF-Connecting-IP` (Render sits behind Cloudflare), so a forged `X-Forwarded-For` doesn't bypass it. The limit lives in memory: it resets on each deploy or sleep and only holds while there is a single instance.

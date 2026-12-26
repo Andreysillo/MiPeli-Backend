@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from app.cache import get_or_fetch
 from app.catalog import GENRE_NAMES, REGION
+from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Candidate, Lang
 from app.services.reference import platform_name
@@ -140,3 +141,20 @@ async def get_candidates(tmdb, cache, ids: list[int], lang: Lang) -> dict[int, C
 
     found = await asyncio.gather(*(one(mid) for mid in dict.fromkeys(ids)))
     return {m.id: m for m in found if m}
+
+
+async def with_watch(tmdb, omdb, cache, movies: dict[int, Candidate]) -> dict[int, Candidate]:
+    """Les suma dónde verlas hoy en CR y la nota de IMDb (para reabrir una encuesta guardada).
+    Si TMDB falla con una, se omite: sin plataformas diría que no está en streaming."""
+
+    async def one(m: Candidate) -> Candidate | None:
+        try:
+            m.platforms = await get_platforms(tmdb, cache, m.id)
+        except TmdbError:
+            return None
+        if omdb and m.imdbId:
+            m.imdb = await imdb_rating(omdb, cache, m.imdbId)
+        return m
+
+    done = await asyncio.gather(*(one(m) for m in movies.values()))
+    return {m.id: m for m in done if m}

@@ -3,11 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.catalog import DUELS, SUGGESTIONS
+from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
-from app.deps import get_cache, get_tmdb
+from app.deps import get_cache, get_omdb, get_tmdb
 from app.ratelimit import RateLimit
 from app.schemas import Candidate, Lang, SearchResult
-from app.services.movies import get_candidates, search_movies
+from app.services.movies import get_candidates, search_movies, with_watch
 
 router = APIRouter(tags=["catalog"])
 
@@ -16,6 +17,7 @@ search_limit = RateLimit(limit=60, window=60)
 survey_limit = RateLimit(limit=30, window=60)
 movies_limit = RateLimit(limit=30, window=60)
 MAX_IDS = 50  # por llamada: el perfil pide en tandas las películas de sus encuestas guardadas
+MAX_WATCH = 10  # con watch=true: una encuesta guardada (hasta 10 películas)
 
 
 @router.get("/search", response_model=list[SearchResult], dependencies=[Depends(search_limit)])
@@ -47,18 +49,28 @@ async def suggestions(tmdb: Tmdb, cache: Cache, lang: Lang = "es"):
     return [movies[i] for i in SUGGESTIONS if i in movies]
 
 
-def parse_ids(raw: str) -> list[int]:
-    """"1,2,3" → [1, 2, 3], sin repetir y en orden. Algo que no sea un id, o más de MAX_IDS, es un 422."""
+def parse_ids(raw: str, most: int = MAX_IDS) -> list[int]:
+    """"1,2,3" → [1, 2, 3], sin repetir y en orden. Algo que no sea un id, o más de `most`, es un 422."""
     parts = [p.strip() for p in raw.split(",") if p.strip()]
-    if len(parts) > MAX_IDS or not all(p.isdigit() for p in parts):
-        raise HTTPException(422, f"ids: hasta {MAX_IDS} ids de TMDB separados por coma")
+    if len(parts) > most or not all(p.isdigit() for p in parts):
+        raise HTTPException(422, f"ids: hasta {most} ids de TMDB separados por coma")
     return list(dict.fromkeys(int(p) for p in parts))
 
 
 @router.get("/movies", response_model=list[Candidate], dependencies=[Depends(movies_limit)])
-async def movies(tmdb: Tmdb, cache: Cache, ids: Annotated[str, Query(max_length=600)] = "", lang: Lang = "es"):
-    """Películas por id de TMDB, en el orden pedido (solo datos, sin plataformas ni nota): las del perfil y las
-    elegidas de una encuesta guardada. Las que TMDB no encuentra se omiten."""
-    wanted = parse_ids(ids)
+async def movies(
+    tmdb: Tmdb,
+    cache: Cache,
+    omdb: Annotated[OmdbClient | None, Depends(get_omdb)],
+    ids: Annotated[str, Query(max_length=600)] = "",
+    lang: Lang = "es",
+    watch: bool = False,
+):
+    """Películas por id de TMDB, en el orden pedido: las miniaturas del perfil y las elegidas de una encuesta guardada.
+    Con watch=true (hasta MAX_WATCH), también dónde verlas hoy en CR y la nota: lo recomendado en esa encuesta.
+    Las que TMDB no encuentra se omiten."""
+    wanted = parse_ids(ids, MAX_WATCH if watch else MAX_IDS)
     found = await get_candidates(tmdb, cache, wanted, lang)
+    if watch:
+        found = await with_watch(tmdb, omdb, cache, found)
     return [found[i] for i in wanted if i in found]

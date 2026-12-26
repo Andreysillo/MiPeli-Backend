@@ -17,6 +17,10 @@ class FakeTmdb:
         mid = int(path.split("/")[2])
         if mid in self.broken:
             raise TmdbError("caído")
+        if path.endswith("/watch/providers"):
+            if -mid in self.broken:  # negativo: solo fallan sus plataformas
+                raise TmdbError("caído")
+            return {"results": {"CR": {"flatrate": [{"provider_name": "Netflix"}]}}}
         es = {"iso_639_1": "es", "iso_3166_1": "MX", "data": {"title": f"es{mid}"}}
         return {"id": mid, "title": f"m{mid}", "release_date": "2001-01-01", "poster_path": "/p.jpg",
                 "translations": {"translations": [es]}}
@@ -70,6 +74,18 @@ def test_movies_by_id_keep_the_order_and_skip_failures(client):
 @pytest.mark.parametrize("ids", ["1,abc", "-1", ",".join(str(i) for i in range(catalog.MAX_IDS + 1))])
 def test_movies_reject_bad_ids(client, ids):
     assert client(FakeTmdb()).get("/movies", params={"ids": ids}).status_code == 422
+
+
+def test_movies_with_watch_add_platforms_and_skip_the_ones_that_fail(client):
+    r = client(FakeTmdb(broken={-3})).get("/movies", params={"ids": "5,3,1", "watch": "true"})
+    assert [(m["id"], m["platforms"]) for m in r.json()] == [(5, ["Netflix"]), (1, ["Netflix"])]
+    plain = client(FakeTmdb()).get("/movies", params={"ids": "5"}).json()
+    assert plain[0]["platforms"] == []  # sin watch, solo datos
+
+
+def test_movies_with_watch_allow_one_survey_at_most(client):
+    ids = ",".join(str(i) for i in range(1, catalog.MAX_WATCH + 2))
+    assert client(FakeTmdb()).get("/movies", params={"ids": ids, "watch": "true"}).status_code == 422
 
 
 def test_movies_without_ids_is_empty(client):
