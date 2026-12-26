@@ -50,6 +50,16 @@ def test_users_cannot_touch_each_others_surveys(c):
     assert len(c.get("/surveys", headers=auth("alice")).json()) == 1
 
 
+def test_delete_all_only_touches_my_surveys(c):
+    for id_ in ("a", "b"):
+        c.post("/surveys", json=body(id_), headers=auth("alice"))
+    c.post("/surveys", json=body(), headers=auth("bob"))
+    assert c.delete("/surveys", headers=auth("alice")).status_code == 204
+    assert c.get("/surveys", headers=auth("alice")).json() == []
+    assert len(c.get("/surveys", headers=auth("bob")).json()) == 1
+    assert c.delete("/surveys", headers=auth("alice")).status_code == 204  # sin encuestas también
+
+
 def test_missing_survey_is_404(c):
     assert c.patch("/surveys/zzz", json={"name": "x"}, headers=auth("alice")).status_code == 404
     assert c.delete("/surveys/zzz", headers=auth("alice")).status_code == 404
@@ -67,3 +77,4 @@ def test_all_routes_require_a_token(c):
     assert c.post("/surveys", json=body()).status_code == 401
     assert c.patch("/surveys/a", json={"name": "x"}).status_code == 401
     assert c.delete("/surveys/a").status_code == 401
+    assert c.delete("/surveys").status_code == 401

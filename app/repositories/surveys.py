@@ -19,3 +19,6 @@ class SurveyRepository(Protocol):
 
     async def delete(self, uid: str, survey_id: str) -> bool:
         """False si no existía."""
+
+    async def delete_all(self, uid: str) -> int:
+        """Todas las del usuario (al borrar su cuenta). Devuelve cuántas había."""

@@ -30,3 +30,6 @@ class MemorySurveyRepository:
 
     async def delete(self, uid: str, survey_id: str) -> bool:
         return self._by_user.get(uid, {}).pop(survey_id, None) is not None
+
+    async def delete_all(self, uid: str) -> int:
+        return len(self._by_user.pop(uid, {}))

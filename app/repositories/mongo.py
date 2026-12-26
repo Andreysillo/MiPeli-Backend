@@ -45,3 +45,6 @@ class MongoSurveyRepository:
 
     async def delete(self, uid: str, survey_id: str) -> bool:
         return (await self.coll.delete_one({"_id": self._key(uid, survey_id)})).deleted_count == 1
+
+    async def delete_all(self, uid: str) -> int:
+        return (await self.coll.delete_many({"uid": uid})).deleted_count

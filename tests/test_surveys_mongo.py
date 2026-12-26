@@ -49,6 +49,14 @@ async def test_update_keeps_name_and_rename_clears(repo):
     assert await repo.delete("u", "a") is True
 
 
+async def test_delete_all_keeps_other_users(repo):
+    await repo.upsert("u", make("a", 1))
+    await repo.upsert("u", make("b", 2))
+    await repo.upsert("u2", make("a", 1))
+    assert await repo.delete_all("u") == 2
+    assert await repo.list("u") == [] and len(await repo.list("u2")) == 1
+
+
 async def test_cap_drops_the_oldest(repo):
     for i in range(MAX_SURVEYS + 1):
         await repo.upsert("u", make(f"s{i}", i))

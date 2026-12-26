@@ -23,6 +23,13 @@ async def save_survey(survey: Survey, uid: Uid, repo: Repo):
     return await repo.upsert(uid, survey)
 
 
+@router.delete("", status_code=204)
+async def delete_all_surveys(uid: Uid, repo: Repo):
+    """Borra todas las encuestas de la cuenta: el frontend lo llama antes de borrar el usuario de Firebase."""
+    await repo.delete_all(uid)
+    return Response(status_code=204)
+
+
 @router.patch("/{survey_id}", response_model=Survey)
 async def rename_survey(survey_id: SurveyId, body: Rename, uid: Uid, repo: Repo):
     survey = await repo.rename(uid, survey_id, body.name)
