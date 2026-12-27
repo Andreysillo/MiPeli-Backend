@@ -1,3 +1,4 @@
+from app.catalog import GENRES
 from app.schemas import Answers
 from app.services.filters import discover_params
 
@@ -28,6 +29,11 @@ def test_runtime_and_quality_floor():
     p = discover_params(answers(maxRuntime=100), [], PROVIDERS)
     assert p["with_runtime.lte"] == 100 and p["vote_count.gte"] == 300 and p["vote_average.gte"] == 6.3
     assert "with_runtime.lte" not in discover_params(answers(), [], PROVIDERS)
+
+
+def test_deep_mood_asks_for_acclaimed_dramas():
+    p = discover_params(answers(moods=["real", "laugh"]), [], PROVIDERS)
+    assert p["vote_average.gte"] == 7.3 and str(GENRES["Drama"]) in p["with_genres"].split("|")
 
 
 def test_platforms_filter_with_region_and_subscription_types():

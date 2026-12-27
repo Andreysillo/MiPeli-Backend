@@ -19,8 +19,11 @@ MOOD_GENRES: dict[str, list[str]] = {
     "epic": ["Acción", "Aventura", "Fantasía"],
     "scare": ["Terror"],
     "cozy": ["Animación", "Familia", "Comedia", "Aventura"],
-    "real": ["Documental"],
+    "real": ["Drama"],  # "algo profundo": dramas que pesan; la clave sigue siendo "real" por las encuestas guardadas
 }
+
+# Ánimos que piden más nota en discover que el piso general: "algo profundo" busca los dramas aclamados, no cualquiera
+MOOD_MIN_RATING: dict[str, float] = {"real": 7.3}
 
 # Ánimos cuyo filtro es más estricto que sus géneros: para "acurrucarme" no basta una aventura cualquiera,
 # tiene que ser animación o familiar (o romance, si se ve en pareja). Los demás géneros del ánimo solo suben el puntaje.

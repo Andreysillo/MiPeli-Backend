@@ -1,4 +1,12 @@
-from app.catalog import COMPANY_RULES, GENRES, MOOD_GENRES, MOOD_REQUIRED, MOOD_REQUIRED_BY_COMPANY, REGION
+from app.catalog import (
+    COMPANY_RULES,
+    GENRES,
+    MOOD_GENRES,
+    MOOD_MIN_RATING,
+    MOOD_REQUIRED,
+    MOOD_REQUIRED_BY_COMPANY,
+    REGION,
+)
 from app.schemas import Answers
 
 # Piso de calidad para discover: sin él salen películas con dos votos
@@ -22,7 +30,8 @@ def mood_filter_genres(mood: str, company: str) -> list[str]:
 def discover_params(answers: Answers, owned_platforms: list[str], providers: dict[str, list[int]]) -> dict:
     """Parámetros de TMDB /discover/movie a partir de la encuesta. Función pura.
 
-    - El ánimo pide géneros (OR); "acurrucarme" exige animación o familia (o romance en pareja).
+    - El ánimo pide géneros (OR); "acurrucarme" exige animación o familia (o romance en pareja), y "algo profundo"
+      sube el piso de nota.
     - Lo que se pidió evitar y lo que prohíbe la compañía se excluye.
     - Las plataformas filtran solo si alguna tiene datos en TMDB: elegir solo plataformas que TMDB no lista
       en CR (Claro video, o el "Cine" que mandaba la app antes) no debe dejar la búsqueda vacía.
@@ -34,7 +43,7 @@ def discover_params(answers: Answers, owned_platforms: list[str], providers: dic
         "sort_by": "popularity.desc",
         "include_adult": "false",
         "vote_count.gte": MIN_VOTES,
-        "vote_average.gte": MIN_RATING,
+        "vote_average.gte": max([MIN_RATING, *(MOOD_MIN_RATING.get(m, 0) for m in answers.moods)]),
     }
     if wanted:
         params["with_genres"] = "|".join(map(str, wanted))
