@@ -11,7 +11,7 @@ def answers(**kw):
 
 
 def item(mid, genres=(18,)):
-    return {"id": mid, "genre_ids": list(genres)}
+    return {"id": mid, "genre_ids": list(genres), "vote_count": 1000, "vote_average": 7.5}
 
 
 class FakeTmdb:

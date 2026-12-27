@@ -1,8 +1,9 @@
+from app.services.filters import MIN_RATING, MIN_VOTES
 from app.services.sources import MAX_ANCHORS, from_anchors, from_discover
 
 
-def movie(id_, genres=(18,)):
-    return {"id": id_, "genre_ids": list(genres), "title": f"m{id_}"}
+def movie(id_, genres=(18,), votes=1000, rating=7.5):
+    return {"id": id_, "genre_ids": list(genres), "title": f"m{id_}", "vote_count": votes, "vote_average": rating}
 
 
 class FakeTmdb:
@@ -30,6 +31,11 @@ async def test_anchors_never_recommend_themselves_and_are_capped(cache):
     assert list(got) == [10]
     await from_anchors(tmdb, cache, list(range(100, 100 + MAX_ANCHORS + 3)))
     assert len([c for c in tmdb.calls if c[0].endswith("/recommendations")]) == 2 + MAX_ANCHORS
+
+
+async def test_anchors_skip_little_voted_or_low_rated(cache):
+    tmdb = FakeTmdb(recs={1: [movie(10), movie(11, votes=MIN_VOTES - 1), movie(12, rating=MIN_RATING - 0.1)]})
+    assert list(await from_anchors(tmdb, cache, [1])) == [10]
 
 
 async def test_anchors_are_cached(cache):
