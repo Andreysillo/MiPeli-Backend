@@ -43,6 +43,12 @@ def test_deep_mood_drops_action_crime_and_thriller_unless_another_mood_wants_the
     assert mood_bans(["real", "tension"]) == ["Acción", "Ciencia ficción", "Aventura"]
 
 
+def test_feel_asks_for_romance_without_horror_or_action():
+    p = discover_params(answers(moods=["feel"]), [], PROVIDERS)
+    assert p["with_genres"] == str(GENRES["Romance"])
+    assert {str(GENRES["Terror"]), str(GENRES["Acción"])} <= set(p["without_genres"].split(","))
+
+
 def test_platforms_filter_with_region_and_subscription_types():
     p = discover_params(answers(), ["Netflix", "HBO Max"], PROVIDERS)
     assert p["with_watch_providers"] == "8|1899" and p["watch_region"] == "CR"

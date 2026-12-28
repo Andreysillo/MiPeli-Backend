@@ -27,14 +27,18 @@ MOOD_MIN_RATING: dict[str, float] = {"real": 7.3}
 
 # Géneros que un ánimo saca de las candidatas, salvo que otro ánimo elegido los pida: "algo profundo" es Aftersun,
 # The Father o Schindler, no El Padrino, Caracortada ni El club de la pelea
-MOOD_BANS: dict[str, list[str]] = {"real": ["Acción", "Crimen", "Thriller", "Ciencia ficción", "Aventura"]}
+MOOD_BANS: dict[str, list[str]] = {
+    "real": ["Acción", "Crimen", "Thriller", "Ciencia ficción", "Aventura"],
+    "feel": ["Terror", "Acción"],  # "emocionarme" son historias de amor: ni Sangre asesina (acción) ni terror
+}
 
 # Lo que nunca se recomienda: MiPeli recomienda películas, no documentales
 NEVER_GENRES: list[str] = ["Documental"]
 
 # Ánimos cuyo filtro es más estricto que sus géneros: para "acurrucarme" no basta una aventura cualquiera,
-# tiene que ser animación o familiar (o romance, si se ve en pareja). Los demás géneros del ánimo solo suben el puntaje.
-MOOD_REQUIRED: dict[str, list[str]] = {"cozy": ["Animación", "Familia"]}
+# tiene que ser animación o familiar (o romance, si se ve en pareja); "emocionarme" busca romance (los dramas que pesan
+# son de "algo profundo"). Los demás géneros del ánimo solo suben el puntaje.
+MOOD_REQUIRED: dict[str, list[str]] = {"cozy": ["Animación", "Familia"], "feel": ["Romance"]}
 MOOD_REQUIRED_BY_COMPANY: dict[tuple[str, str], list[str]] = {("cozy", "couple"): ["Romance"]}
 
 # Lo que suma y lo que excluye cada compañía (companyRules en survey.ts)

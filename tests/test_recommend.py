@@ -114,3 +114,23 @@ async def test_movies_off_the_chosen_platforms_skip_the_detail_call(cache):
     tmdb = FakeTmdb(discover=[item(20), item(21)], platforms={21: ["Mubi"]})
     got = await build_candidates(tmdb, None, cache, answers(), ["Netflix"], "es")
     assert [m.id for m in got] == [20] and tmdb.details == [20]
+
+
+class CountingTmdb(FakeTmdb):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.rec_calls = []
+
+    async def get(self, path, **params):
+        if path.endswith("/recommendations"):
+            self.rec_calls.append(int(path.strip("/").split("/")[1]))
+        return await super().get(path, **params)
+
+
+async def test_duel_winners_only_fill_up_the_recommendation_anchors(cache):
+    tmdb = CountingTmdb()
+    await build_candidates(tmdb, None, cache, answers(liked=["1", "2", "3"], duelPicks=["7", "8"]), [], "es")
+    assert tmdb.rec_calls == [1, 2, 3]  # con tres favoritas, los duelos no piden recomendaciones
+    tmdb = CountingTmdb()
+    await build_candidates(tmdb, None, cache, answers(liked=["4"], duelPicks=["7", "8", "9"]), [], "es")
+    assert tmdb.rec_calls == [4, 7, 8]  # con una favorita, dos ganadoras completan hasta tres

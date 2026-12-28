@@ -13,6 +13,9 @@ from app.services.sources import from_anchors, from_directors, from_discover
 # Facade de la recomendación: una sola llamada arma las candidatas; el puntaje lo calcula el frontend.
 MAX_DETAILS = 60  # cuántas candidatas se completan con detalle (cada una son hasta 3 llamadas la primera vez)
 CONCURRENCY = 8  # llamadas a la vez, para no golpear a TMDB
+# Las ganadoras de los duelos solo completan hasta tantas anclas para TMDB /recommendations: las favoritas dicen más
+# (elegir El lobo de Wall Street en un duelo de comedia traía La La Land); sin favoritas, los duelos son la señal
+MIN_REC_ANCHORS = 3
 
 
 def tmdb_ids(*lists: list[str]) -> list[int]:
@@ -49,12 +52,14 @@ def platform_filter(owned: list[str], providers: dict[str, list[int]]) -> set[st
 async def build_candidates(
     tmdb, omdb, cache, answers: Answers, owned_platforms: list[str], lang: Lang
 ) -> list[Candidate]:
-    anchors = tmdb_ids(answers.liked, answers.duelPicks, answers.boosted)
+    favorites = tmdb_ids(answers.liked, answers.boosted)
+    anchors = tmdb_ids(answers.liked, answers.boosted, answers.duelPicks)  # las favoritas primero
+    rec_anchors = anchors[: max(len(favorites), MIN_REC_ANCHORS)]
     excluded = {*anchors, *tmdb_ids(answers.seen, answers.disliked)}
     banned = {GENRES[n] for n in banned_genres(answers) if n in GENRES}
     providers = await region_providers(tmdb, cache)
 
-    recs = await from_anchors(tmdb, cache, anchors)
+    recs = await from_anchors(tmdb, cache, rec_anchors)
     # primero las que recomiendan más anclas a la vez
     sources = [dict(sorted(recs.items(), key=lambda kv: -len(kv[1]["via"])))]
     sources.append(await from_directors(tmdb, cache, tmdb_ids(answers.liked), anchors))
