@@ -36,6 +36,9 @@ def test_to_candidate_from_real_tmdb_shape():
     sequel = to_candidate({**MOVIE, "belongs_to_collection": {"id": 230, "name": "El Padrino"}}, "es")
     assert sequel.collection == 230
     assert to_candidate({**MOVIE, "vote_count": 1200}, "es").votes == 1200
+    tagged = [{"id": 207317, "name": "christmas"}, {"id": 1, "name": "family"}, {"id": 9715, "name": "superhero"}]
+    keywords = {"keywords": tagged}
+    assert to_candidate({**MOVIE, "keywords": keywords}, "es").tags == ["christmas", "superhero"]  # solo las de TAGS
 
 
 def test_title_and_overview_follow_the_language():
@@ -49,7 +52,7 @@ def test_title_and_overview_follow_the_language():
 def test_to_candidate_tolerates_missing_fields():
     c = to_candidate({"id": 1, "title": "X", "genres": [{"id": 10770, "name": "Película de TV"}]}, "es")
     assert c.year is None and c.director is None and c.poster is None and c.genres == [] and c.runtime is None
-    assert c.collection is None
+    assert c.collection is None and c.tags == []
 
 
 def test_watch_platforms_keeps_subscriptions_only():
@@ -65,7 +68,7 @@ async def test_one_tmdb_call_serves_both_languages(cache):
     assert len(tmdb.calls) == 1
     path, params = tmdb.calls[0]
     assert path == "/movie/496243" and params["language"] == "en-US"
-    assert params["append_to_response"] == "credits,translations"
+    assert params["append_to_response"] == "credits,translations,keywords"
 
 
 async def test_get_platforms_is_cached(cache):

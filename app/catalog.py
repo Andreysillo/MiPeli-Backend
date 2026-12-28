@@ -34,6 +34,9 @@ MOOD_BANS: dict[str, list[str]] = {
 
 # Lo que nunca se recomienda: MiPeli recomienda películas, no documentales
 NEVER_GENRES: list[str] = ["Documental"]
+# Keywords de TMDB que el frontend recibe como `tags`: navideñas y de superhéroes son nicho y bajan si no las pidió
+TAGS: dict[int, str] = {207317: "christmas", 9715: "superhero"}
+SUPERHERO_KEYWORD = 9715
 
 # Ánimos cuyo filtro es más estricto que sus géneros: para "acurrucarme" no basta una aventura cualquiera,
 # tiene que ser animación o familiar (o romance, si se ve en pareja); "emocionarme" busca romance (los dramas que pesan

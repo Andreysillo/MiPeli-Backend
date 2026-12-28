@@ -53,6 +53,7 @@ async def test_duels_follow_the_mood_and_change_between_surveys(cache):
     assert len(first) == DUEL_COUNT
     params = tmdb.discover[0]
     assert params["vote_count.gte"] == DUEL_MIN_VOTES and params["vote_average.gte"] == 7.3
+    assert params["without_keywords"] == 9715  # sin superhéroes
     without = set(params["without_genres"].split(","))
     assert {str(GENRES["Romance"]), str(ACTION), str(CRIME)} <= without  # lo evitado y lo que saca "algo profundo"
     again = await build_duels(tmdb, cache, ["real"], "solo", ["Romance"], "es", random.Random(2))

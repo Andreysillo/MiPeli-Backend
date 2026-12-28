@@ -44,6 +44,7 @@ class Candidate(BaseModel):
     imdbId: str | None = None
     collection: int | None = None  # id de la colección (saga) en TMDB: El Padrino I, II y III comparten la misma
     votes: int | None = None  # votos en TMDB: cuán conocida es
+    tags: list[str] = []  # keywords de TMDB que importan (catalog.TAGS): "christmas", "superhero"
     imdb: float | None = None  # nota de IMDb (OMDb), si se pudo obtener
     platforms: list[str] = []  # nombres del frontend de las plataformas de streaming en CR
     viaAnchors: list[int] = []  # ids de las anclas que la recomendaron

@@ -2,7 +2,7 @@ import asyncio
 from datetime import timedelta
 
 from app.cache import get_or_fetch
-from app.catalog import GENRE_NAMES, REGION
+from app.catalog import GENRE_NAMES, REGION, TAGS
 from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Candidate, Lang
@@ -19,9 +19,9 @@ TRANSLATIONS: dict[str, list[str | None]] = {"es": ["MX", "ES", None], "en": ["U
 MAX_CAST = 5
 AND = {"es": "y", "en": "and"}
 # Versión de lo que se guarda por película: se sube cuando cambia su forma, para no servir copias viejas
-MOVIE_KEY = "tmdb:movie:v4:{}"  # v4: con la colección y los votos
+MOVIE_KEY = "tmdb:movie:v5:{}"  # v5: con la colección, los votos y las etiquetas
 WATCH_KINDS = ("flatrate", "free", "ads")
-APPEND = "credits,translations"  # suscripción o gratis; alquiler y compra no cuentan
+APPEND = "credits,translations,keywords"  # suscripción o gratis; alquiler y compra no cuentan
 
 
 def localized(raw: dict, lang: Lang) -> tuple[str, str]:
@@ -65,6 +65,7 @@ def to_candidate(raw: dict, lang: Lang) -> Candidate:
         imdbId=raw.get("imdb_id") or None,
         collection=(raw.get("belongs_to_collection") or {}).get("id"),
         votes=raw.get("vote_count") or None,
+        tags=[TAGS[k["id"]] for k in raw.get("keywords", {}).get("keywords", []) if k.get("id") in TAGS],
     )
 
 

@@ -1,7 +1,7 @@
 import random
 import re
 
-from app.catalog import DUELS
+from app.catalog import DUELS, SUPERHERO_KEYWORD
 from app.schemas import Answers, Candidate, Company, Lang, Mood
 from app.services.filters import discover_params
 from app.services.movies import get_candidates
@@ -59,7 +59,11 @@ async def build_duels(
             seen=[],
             numMovies=1,
         )
-        params = discover_params(answers, [], {}) | {"vote_count.gte": DUEL_MIN_VOTES}
+        # sin superhéroes: en un duelo de ciencia ficción cerebral, Spider-Man no dice nada del gusto
+        params = discover_params(answers, [], {}) | {
+            "vote_count.gte": DUEL_MIN_VOTES,
+            "without_keywords": SUPERHERO_KEYWORD,
+        }
         params["vote_average.gte"] = max(params["vote_average.gte"], DUEL_MIN_RATING)
         found = await from_discover(tmdb, cache, params)
         pool = [(mid, set(d["genres"])) for mid, d in found.items() if mid not in taken]
