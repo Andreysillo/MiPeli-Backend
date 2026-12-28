@@ -69,3 +69,14 @@ def get_cache(request: Request):
     """La colección "cache" de Mongo, o una en memoria si no hay base (desarrollo local)."""
     db = getattr(request.app.state, "db", None)
     return db["cache"] if db is not None else _memory_cache()
+
+
+@lru_cache
+def _memory_feedback() -> MemoryCache:
+    return MemoryCache()
+
+
+def get_feedback(request: Request):
+    """La colección "feedback" de Mongo, o una en memoria si no hay base (desarrollo local)."""
+    db = getattr(request.app.state, "db", None)
+    return db["feedback"] if db is not None else _memory_feedback()

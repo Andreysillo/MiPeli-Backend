@@ -33,6 +33,7 @@ uvicorn app.main:app --reload
 | `GET /search?q=&lang=` | Public | 60 per minute (debounce ~300 ms in the frontend) |
 | `GET /survey/duels?lang=&moods=&company=&avoid=` (`moods` and `avoid` repeat), `GET /survey/suggestions?lang=` | Public | 30 per minute |
 | `GET /movies?ids=&lang=&watch=` | Public. With `watch=true`, also today's platforms in Costa Rica and the IMDb rating (to reopen a saved survey) | 30 per minute, up to 50 TMDB ids per call (10 with `watch=true`) |
+| `POST /feedback` | Public and anonymous: "were the recommendations useful?" | 10 per minute |
 | `GET`, `POST`, `DELETE /surveys` (all of the account's, before deleting it), `PATCH`, `DELETE /surveys/{id}` | `Authorization: Bearer <Firebase ID token>` | |
 
 Over the limit the API answers 429 with `Retry-After`. The client IP comes from `CF-Connecting-IP` (Render sits behind Cloudflare), so a forged `X-Forwarded-For` doesn't bypass it. The limit lives in memory: it resets on each deploy or sleep and only holds while there is a single instance.
@@ -50,6 +51,12 @@ Over the limit the API answers 429 with `Retry-After`. The client IP comes from 
 ```
 
 `title`, `overview` and the director separator ("A y B" / "A and B") follow `lang`; `genres` always uses the frontend's Spanish names (`app/catalog.py`), which the frontend translates. `platforms` uses the frontend names of the streaming platforms in Costa Rica. `imdb` is `null` when OMDb has no rating or is down.
+
+`POST /feedback` receives `{ id, useful, movies, moods, company }`: a UUID made by the frontend (sending it again replaces the rating), yes or no, and the TMDB ids that were recommended. It stores no account and no IP. To see how each mood is doing, in Atlas or `mongosh`:
+
+```js
+db.feedback.aggregate([{ $unwind: "$moods" }, { $group: { _id: "$moods", votes: { $sum: 1 }, useful: { $avg: { $cond: ["$useful", 1, 0] } } } }])
+```
 
 ## Cache
 
@@ -88,7 +95,7 @@ app/clients/         TMDB (retries on 429/5xx) and OMDb adapters
 app/resilience.py    circuit breaker (OMDb only)
 app/ratelimit.py     sliding-window limit per IP
 app/services/        filters, sources, movies and the build_candidates facade
-app/routes/          recommend, catalog (search and survey) and surveys
+app/routes/          recommend, catalog (search and survey), feedback and surveys
 tests/               unit tests with fake clients; no network
 render.yaml          Render Blueprint (free plan, health check)
 ```

@@ -1,4 +1,5 @@
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -78,3 +79,13 @@ class Survey(BaseModel):
 
 class Rename(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_NAME)]  # vacío = quitar el nombre
+
+
+class Feedback(BaseModel):
+    """Si las recomendaciones sirvieron, con lo justo para mejorarlas. El id lo crea el frontend, uno por encuesta."""
+
+    id: UUID
+    useful: bool
+    movies: Annotated[list[Annotated[int, Field(ge=1, le=2**31 - 1)]], Field(min_length=1, max_length=10)]
+    moods: Annotated[list[Mood], Field(max_length=2)]
+    company: Company

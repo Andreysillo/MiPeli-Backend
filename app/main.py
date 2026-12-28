@@ -11,7 +11,7 @@ from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
 from app.config import settings
 from app.repositories.mongo import MongoSurveyRepository
-from app.routes import catalog, recommend, surveys
+from app.routes import catalog, feedback, recommend, surveys
 
 
 @asynccontextmanager
@@ -70,3 +70,4 @@ async def health_db():
 app.include_router(surveys.router)
 app.include_router(recommend.router)
 app.include_router(catalog.router)
+app.include_router(feedback.router)
