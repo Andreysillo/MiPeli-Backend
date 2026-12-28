@@ -97,3 +97,10 @@ def test_movies_rate_limit(client):
     for _ in range(catalog.movies_limit.limit):
         assert c.get("/movies", params={"ids": "1"}).status_code == 200
     assert c.get("/movies", params={"ids": "1"}).status_code == 429
+
+
+def test_duels_validate_the_answers(client):
+    c = client(FakeTmdb())
+    assert c.get("/survey/duels", params={"moods": "nope"}).status_code == 422
+    assert c.get("/survey/duels", params={"moods": ["feel", "laugh", "scare"]}).status_code == 422
+    assert c.get("/survey/duels", params={"company": "boss"}).status_code == 422

@@ -2,12 +2,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.catalog import DUELS, SUGGESTIONS
+from app.catalog import GENRES, SUGGESTIONS
 from app.clients.omdb import OmdbClient
 from app.clients.tmdb import TmdbClient
 from app.deps import get_cache, get_omdb, get_tmdb
 from app.ratelimit import RateLimit
-from app.schemas import Candidate, Lang, SearchResult
+from app.schemas import Candidate, Company, Lang, Mood, SearchResult
+from app.services.duels import build_duels
 from app.services.movies import get_candidates, search_movies, with_watch
 
 router = APIRouter(tags=["catalog"])
@@ -36,10 +37,18 @@ Cache = Annotated[object, Depends(get_cache)]
 
 
 @router.get("/survey/duels", response_model=list[tuple[Candidate, Candidate]], dependencies=[Depends(survey_limit)])
-async def duels(tmdb: Tmdb, cache: Cache, lang: Lang = "es"):
-    """Los cuatro duelos de la encuesta. Si una película no se pudo traer, se omite su duelo."""
-    movies = await get_candidates(tmdb, cache, [i for pair in DUELS for i in pair], lang)
-    return [(movies[a], movies[b]) for a, b in DUELS if a in movies and b in movies]
+async def duels(
+    tmdb: Tmdb,
+    cache: Cache,
+    lang: Lang = "es",
+    moods: Annotated[list[Mood] | None, Query(max_length=2)] = None,
+    company: Company = "solo",
+    avoid: Annotated[list[str] | None, Query()] = None,
+):
+    """Los duelos de la encuesta según lo ya contestado: `moods` y `avoid` se repiten (?moods=feel&moods=laugh).
+    Lo que no es un género del catálogo en `avoid` se ignora."""
+    known = [g for g in avoid or [] if g in GENRES]
+    return await build_duels(tmdb, cache, moods or [], company, known, lang)
 
 
 @router.get("/survey/suggestions", response_model=list[Candidate], dependencies=[Depends(survey_limit)])
