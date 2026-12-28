@@ -35,6 +35,7 @@ def test_to_candidate_from_real_tmdb_shape():
     assert c.overview and c.imdb is None and c.platforms == [] and c.collection is None  # Parasite no es de una saga
     sequel = to_candidate({**MOVIE, "belongs_to_collection": {"id": 230, "name": "El Padrino"}}, "es")
     assert sequel.collection == 230
+    assert to_candidate({**MOVIE, "vote_count": 1200}, "es").votes == 1200
 
 
 def test_title_and_overview_follow_the_language():

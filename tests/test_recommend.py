@@ -134,3 +134,20 @@ async def test_duel_winners_only_fill_up_the_recommendation_anchors(cache):
     tmdb = CountingTmdb()
     await build_candidates(tmdb, None, cache, answers(liked=["4"], duelPicks=["7", "8", "9"]), [], "es")
     assert tmdb.rec_calls == [4, 7, 8]  # con una favorita, dos ganadoras completan hasta tres
+
+
+class SplitTmdb(FakeTmdb):
+    """Discover da una animada, o una de imagen real si se excluye la animación."""
+
+    async def get(self, path, **params):
+        if path == "/discover/movie" and params["sort_by"] == "popularity.desc":
+            live = "16" in params.get("without_genres", "").split(",")
+            return {"results": [item(31, (10751,))] if live else [item(30, (16, 10751))]}
+        return await super().get(path, **params)
+
+
+async def test_animated_moods_also_bring_live_action(cache):
+    got = await build_candidates(SplitTmdb(), None, cache, answers(moods=["cozy"]), [], "es")
+    assert {c.id for c in got} == {30, 31}
+    got = await build_candidates(SplitTmdb(), None, cache, answers(moods=["feel"]), [], "es")
+    assert {c.id for c in got} == {30}  # sin animación pedida no hay tanda aparte

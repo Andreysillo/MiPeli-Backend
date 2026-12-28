@@ -19,7 +19,7 @@ TRANSLATIONS: dict[str, list[str | None]] = {"es": ["MX", "ES", None], "en": ["U
 MAX_CAST = 5
 AND = {"es": "y", "en": "and"}
 # Versión de lo que se guarda por película: se sube cuando cambia su forma, para no servir copias viejas
-MOVIE_KEY = "tmdb:movie:v3:{}"  # v3: con la colección
+MOVIE_KEY = "tmdb:movie:v4:{}"  # v4: con la colección y los votos
 WATCH_KINDS = ("flatrate", "free", "ads")
 APPEND = "credits,translations"  # suscripción o gratis; alquiler y compra no cuentan
 
@@ -64,6 +64,7 @@ def to_candidate(raw: dict, lang: Lang) -> Candidate:
         poster=f"{POSTER_BASE}{poster}" if poster else None,
         imdbId=raw.get("imdb_id") or None,
         collection=(raw.get("belongs_to_collection") or {}).get("id"),
+        votes=raw.get("vote_count") or None,
     )
 
 

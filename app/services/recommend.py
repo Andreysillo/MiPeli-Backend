@@ -16,6 +16,7 @@ CONCURRENCY = 8  # llamadas a la vez, para no golpear a TMDB
 # Las ganadoras de los duelos solo completan hasta tantas anclas para TMDB /recommendations: las favoritas dicen más
 # (elegir El lobo de Wall Street en un duelo de comedia traía La La Land); sin favoritas, los duelos son la señal
 MIN_REC_ANCHORS = 3
+ANIMATION = str(GENRES["Animación"])
 
 
 def tmdb_ids(*lists: list[str]) -> list[int]:
@@ -63,7 +64,13 @@ async def build_candidates(
     # primero las que recomiendan más anclas a la vez
     sources = [dict(sorted(recs.items(), key=lambda kv: -len(kv[1]["via"])))]
     sources.append(await from_directors(tmdb, cache, tmdb_ids(answers.liked), anchors))
-    sources.append(await from_discover(tmdb, cache, discover_params(answers, owned_platforms, providers)))
+    params = discover_params(answers, owned_platforms, providers)
+    sources.append(await from_discover(tmdb, cache, params))
+    # Con animación entre los géneros pedidos ("acurrucarme"), discover sale casi todo animado: una tanda aparte sin
+    # animación trae Mi pobre angelito o Paddington (el frontend deja como mucho 6 animadas si alguna favorita no lo es)
+    if ANIMATION in params.get("with_genres", "").split("|"):
+        without = ",".join(filter(None, [params.get("without_genres"), ANIMATION]))
+        sources.append(await from_discover(tmdb, cache, {**params, "without_genres": without}))
     picks = shortlist(merge(*sources), excluded, banned)
 
     allowed = platform_filter(owned_platforms, providers)
