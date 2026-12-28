@@ -14,6 +14,12 @@ from app.schemas import Answers
 # Piso de calidad para discover: sin él salen películas con dos votos
 MIN_VOTES = 300
 MIN_RATING = 6.3
+# Los estrenos juntan votos rápido y con notas infladas (Sangre asesina: 331 votos y 8,5): de los últimos dos años
+# se piden más. El filtro va en sources._good, porque discover no admite un piso por fecha
+MIN_VOTES_RECENT = 1500
+RECENT_DAYS = 730
+# Ni cortos ni especiales: Paperman dura 7 minutos y el especial de Bo Burnham, 60
+MIN_RUNTIME = 70
 WATCH_TYPES = "flatrate|free|ads"  # igual que movies.WATCH_KINDS: suscripción o gratis
 
 
@@ -62,6 +68,7 @@ def discover_params(answers: Answers, owned_platforms: list[str], providers: dic
         params["with_genres"] = "|".join(map(str, wanted))
     if banned:
         params["without_genres"] = ",".join(map(str, banned))
+    params["with_runtime.gte"] = MIN_RUNTIME
     if answers.maxRuntime:
         params["with_runtime.lte"] = answers.maxRuntime
     provider_ids = sorted({i for p in owned_platforms for i in providers.get(p, [])})

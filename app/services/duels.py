@@ -21,6 +21,11 @@ def saga(title: str) -> str:
     return re.sub(r"(\s+(\d+|[IVX]+))+$", "", base).lower()
 
 
+def saga_of(movie: Candidate) -> str:
+    """La colección de TMDB si la tiene; si no, la saga por el título."""
+    return f"c{movie.collection}" if movie.collection else saga(movie.title)
+
+
 def pair_up(pool: list[tuple[int, set[int]]], count: int, rng: random.Random) -> list[tuple[int, int]]:
     """Empareja al azar, cada una con la que menos géneros comparte: elegir entre dos parecidas no dice nada."""
     pool = pool[:]
@@ -72,7 +77,7 @@ async def build_duels(
                 break
             if a not in movies or b not in movies:
                 continue
-            keys = {saga(movies[a].title), saga(movies[b].title)}
+            keys = {saga_of(movies[a]), saga_of(movies[b])}
             if len(keys) < 2 or keys & sagas:
                 continue
             sagas |= keys

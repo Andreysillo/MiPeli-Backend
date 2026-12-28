@@ -42,6 +42,7 @@ class Candidate(BaseModel):
     overview: str = ""  # en el idioma pedido
     poster: str | None = None  # URL completa en image.tmdb.org
     imdbId: str | None = None
+    collection: int | None = None  # id de la colección (saga) en TMDB: El Padrino I, II y III comparten la misma
     imdb: float | None = None  # nota de IMDb (OMDb), si se pudo obtener
     platforms: list[str] = []  # nombres del frontend de las plataformas de streaming en CR
     viaAnchors: list[int] = []  # ids de las anclas que la recomendaron

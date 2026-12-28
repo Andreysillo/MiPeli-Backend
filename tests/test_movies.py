@@ -32,7 +32,9 @@ def test_to_candidate_from_real_tmdb_shape():
     assert c.genres == ["Comedia", "Thriller", "Drama"]  # TMDB dice "Suspense"; el frontend, Thriller
     assert c.country == "KR" and c.runtime == 133
     assert c.poster.startswith("https://image.tmdb.org/t/p/w500/") and c.imdbId == "tt6751668"
-    assert c.overview and c.imdb is None and c.platforms == []
+    assert c.overview and c.imdb is None and c.platforms == [] and c.collection is None  # Parasite no es de una saga
+    sequel = to_candidate({**MOVIE, "belongs_to_collection": {"id": 230, "name": "El Padrino"}}, "es")
+    assert sequel.collection == 230
 
 
 def test_title_and_overview_follow_the_language():
@@ -46,6 +48,7 @@ def test_title_and_overview_follow_the_language():
 def test_to_candidate_tolerates_missing_fields():
     c = to_candidate({"id": 1, "title": "X", "genres": [{"id": 10770, "name": "Película de TV"}]}, "es")
     assert c.year is None and c.director is None and c.poster is None and c.genres == [] and c.runtime is None
+    assert c.collection is None
 
 
 def test_watch_platforms_keeps_subscriptions_only():

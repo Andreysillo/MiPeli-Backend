@@ -91,9 +91,11 @@ async def test_only_the_first_candidates_get_details(cache):
 
 
 async def test_runtime_and_platforms(cache):
-    tmdb = FakeTmdb(discover=[item(20), item(21), item(22)], runtime={21: 200}, platforms={22: ["Mubi"]})
+    found = [item(20), item(21), item(22), item(23)]
+    tmdb = FakeTmdb(discover=found, runtime={21: 200, 23: 7}, platforms={22: ["Mubi"]})
     got = await build_candidates(tmdb, None, cache, answers(maxRuntime=120), ["Netflix", "Cine"], "es")
-    assert {m.id: m.platforms for m in got} == {20: ["Netflix"]}  # 21 muy larga, 22 solo en Mubi; "Cine" se ignora
+    # 21 muy larga, 22 solo en Mubi, 23 un corto; "Cine" se ignora
+    assert {m.id: m.platforms for m in got} == {20: ["Netflix"]}
 
 
 async def test_platforms_tmdb_does_not_list_do_not_empty_the_results(cache):

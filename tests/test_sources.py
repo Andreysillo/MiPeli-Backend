@@ -88,3 +88,18 @@ async def test_directors_shared_by_two_favorites_join_via_and_are_capped(cache):
     calls = len(tmdb.calls)
     await from_directors(tmdb, cache, [1, 2], skip=[1, 2])
     assert len(tmdb.calls) == calls  # todo sale de la caché
+
+
+async def test_recent_releases_need_more_votes(cache):
+    from datetime import date, timedelta
+
+    from app.services.filters import MIN_VOTES_RECENT
+
+    new = (date.today() - timedelta(days=30)).isoformat()
+    films = [
+        {**movie(10, votes=MIN_VOTES_RECENT - 1), "release_date": new},  # estreno con pocos votos: fuera
+        {**movie(11, votes=MIN_VOTES_RECENT), "release_date": new},
+        {**movie(12, votes=MIN_VOTES), "release_date": "2000-05-01"},  # vieja: con el piso general basta
+    ]
+    tmdb = FakeTmdb(recs={1: films})
+    assert list(await from_anchors(tmdb, cache, [1])) == [11, 12]

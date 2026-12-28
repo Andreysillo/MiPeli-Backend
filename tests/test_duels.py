@@ -9,16 +9,20 @@ DRAMA, COMEDY, ACTION, CRIME = (GENRES[g] for g in ("Drama", "Comedia", "Acción
 class FakeTmdb:
     """Discover devuelve `pool` (ids desde 1000 si es otro ánimo) y guarda los parámetros; el detalle, lo mínimo."""
 
-    def __init__(self, pool, titles=None):
+    def __init__(self, pool, titles=None, collections=None):
         self.pool, self.titles, self.discover = pool, titles or {}, []
+        self.collections = collections or {}
 
     async def get(self, path, **params):
         if path == "/discover/movie":
             self.discover.append(params)
             shift = 1000 * (len(self.discover) > 2)  # el segundo ánimo pide sus dos órdenes después
-            return {"results": [{"id": mid + shift, "genre_ids": g} for mid, g in self.pool]}
+            good = {"vote_count": 5000, "vote_average": 8}
+            return {"results": [{"id": mid + shift, "genre_ids": g, **good} for mid, g in self.pool]}
         mid = int(path.strip("/").split("/")[1])
-        return {"id": mid, "title": self.titles.get(mid, f"m{mid}"), "runtime": 100, "genres": [{"id": DRAMA}]}
+        saga = {"id": self.collections[mid]} if mid in self.collections else None
+        title = self.titles.get(mid, f"m{mid}")
+        return {"id": mid, "title": title, "runtime": 100, "genres": [{"id": DRAMA}], "belongs_to_collection": saga}
 
 
 def test_pairs_join_the_least_alike():
@@ -67,3 +71,11 @@ async def test_without_mood_or_results_fall_back_to_the_fixed_duels(cache):
     for moods, pool in (([], [(1, [DRAMA]), (2, [COMEDY])]), (["scare"], [])):
         got = await build_duels(FakeTmdb(pool), cache, moods, "solo", [], "es", random.Random(1))
         assert [(a.id, b.id) for a, b in got] == DUELS
+
+
+async def test_the_tmdb_collection_counts_as_a_saga_even_with_other_titles(cache):
+    pool = [(i, [DRAMA] if i % 2 else [COMEDY]) for i in range(1, 7)]
+    tmdb = FakeTmdb(pool, collections={1: 9, 2: 9, 3: 9, 4: 9})  # cuatro de la misma saga con títulos distintos
+    got = await build_duels(tmdb, cache, ["feel"], "solo", [], "es", random.Random(5))
+    ids = [m.id for pair in got for m in pair]
+    assert got and sum(i <= 4 for i in ids) <= 1

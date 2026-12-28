@@ -5,7 +5,7 @@ from app.catalog import GENRES
 from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Answers, Candidate, Lang
-from app.services.filters import banned_genres, discover_params
+from app.services.filters import MIN_RUNTIME, banned_genres, discover_params
 from app.services.movies import get_movie, get_platforms
 from app.services.reference import region_providers
 from app.services.sources import from_anchors, from_directors, from_discover
@@ -74,6 +74,8 @@ async def build_candidates(
             except TmdbError:
                 return None  # si falla una película, el resto sigue
             movie = Candidate(**{**got, "platforms": platforms, "viaAnchors": via})
+            if movie.runtime and movie.runtime < MIN_RUNTIME:
+                return None  # cortos y especiales que llegan por las anclas o los directores
             if answers.maxRuntime and movie.runtime and movie.runtime > answers.maxRuntime:
                 return None
             if omdb and movie.imdbId:

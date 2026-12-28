@@ -28,6 +28,7 @@ def test_avoid_and_family_ban_are_excluded_and_never_wanted():
 def test_runtime_and_quality_floor():
     p = discover_params(answers(maxRuntime=100), [], PROVIDERS)
     assert p["with_runtime.lte"] == 100 and p["vote_count.gte"] == 300 and p["vote_average.gte"] == 6.3
+    assert p["with_runtime.gte"] == 70  # ni cortos ni especiales
     assert "with_runtime.lte" not in discover_params(answers(), [], PROVIDERS)
 
 
