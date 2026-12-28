@@ -1,5 +1,5 @@
 from app.services.filters import MIN_RATING, MIN_VOTES
-from app.services.sources import MAX_ANCHORS, from_anchors, from_discover
+from app.services.sources import MAX_ANCHORS, MAX_BY_DIRECTOR, from_anchors, from_directors, from_discover
 
 
 def movie(id_, genres=(18,), votes=1000, rating=7.5):
@@ -7,11 +7,18 @@ def movie(id_, genres=(18,), votes=1000, rating=7.5):
 
 
 class FakeTmdb:
-    def __init__(self, recs=None, discover=None):
+    def __init__(self, recs=None, discover=None, directors=None, directed=None):
         self.recs, self.discover, self.calls = recs or {}, discover or {}, []
+        self.directors, self.directed = directors or {}, directed or {}  # película -> directores, director -> películas
 
     async def get(self, path, **params):
         self.calls.append((path, params))
+        if path.endswith("/credits") and path.startswith("/movie/"):
+            ids = self.directors.get(int(path.split("/")[2]), [])
+            return {"crew": [{"id": p, "job": "Director"} for p in ids] + [{"id": 99, "job": "Writer"}]}
+        if path.endswith("/movie_credits"):
+            films = self.directed.get(int(path.split("/")[2]), [])
+            return {"crew": [{**m, "job": "Director"} for m in films] + [{**movie(500), "job": "Producer"}]}
         if path.endswith("/recommendations"):
             return {"results": self.recs.get(int(path.split("/")[2]), [])}
         return {"results": self.discover.get(params["sort_by"], [])}
@@ -63,3 +70,21 @@ async def test_discover_cache_depends_on_the_filters(cache):
     assert len(tmdb.calls) == 2  # dos órdenes, una sola vez
     await from_discover(tmdb, cache, {"with_genres": "35"})
     assert len(tmdb.calls) == 4
+
+
+async def test_directors_bring_their_best_known_good_movies(cache):
+    films = [movie(10, votes=900), movie(11, votes=5000), movie(12, votes=10), movie(1), movie(13, rating=5.0)]
+    tmdb = FakeTmdb(directors={1: [7]}, directed={7: films})
+    got = await from_directors(tmdb, cache, [1], skip=[1])
+    assert list(got) == [11, 10]  # más votada primero; sin la favorita, la poco votada, la mala ni lo que solo produjo
+    assert got[11]["via"] == [1]
+
+
+async def test_directors_shared_by_two_favorites_join_via_and_are_capped(cache):
+    many = [movie(100 + i, votes=1000 + i) for i in range(MAX_BY_DIRECTOR + 4)]
+    tmdb = FakeTmdb(directors={1: [7], 2: [7]}, directed={7: many})
+    got = await from_directors(tmdb, cache, [1, 2], skip=[1, 2])
+    assert len(got) == MAX_BY_DIRECTOR and all(d["via"] == [1, 2] for d in got.values())
+    calls = len(tmdb.calls)
+    await from_directors(tmdb, cache, [1, 2], skip=[1, 2])
+    assert len(tmdb.calls) == calls  # todo sale de la caché

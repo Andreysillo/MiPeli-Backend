@@ -8,7 +8,7 @@ from app.schemas import Answers, Candidate, Lang
 from app.services.filters import banned_genres, discover_params
 from app.services.movies import get_movie, get_platforms
 from app.services.reference import region_providers
-from app.services.sources import from_anchors, from_discover
+from app.services.sources import from_anchors, from_directors, from_discover
 
 # Facade de la recomendación: una sola llamada arma las candidatas; el puntaje lo calcula el frontend.
 MAX_DETAILS = 60  # cuántas candidatas se completan con detalle (cada una son hasta 3 llamadas la primera vez)
@@ -57,6 +57,7 @@ async def build_candidates(
     recs = await from_anchors(tmdb, cache, anchors)
     # primero las que recomiendan más anclas a la vez
     sources = [dict(sorted(recs.items(), key=lambda kv: -len(kv[1]["via"])))]
+    sources.append(await from_directors(tmdb, cache, tmdb_ids(answers.liked), anchors))
     sources.append(await from_discover(tmdb, cache, discover_params(answers, owned_platforms, providers)))
     picks = shortlist(merge(*sources), excluded, banned)
 
