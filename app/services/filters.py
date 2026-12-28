@@ -1,10 +1,12 @@
 from app.catalog import (
     COMPANY_RULES,
     GENRES,
+    MOOD_BANS,
     MOOD_GENRES,
     MOOD_MIN_RATING,
     MOOD_REQUIRED,
     MOOD_REQUIRED_BY_COMPANY,
+    NEVER_GENRES,
     REGION,
 )
 from app.schemas import Answers
@@ -27,6 +29,17 @@ def mood_filter_genres(mood: str, company: str) -> list[str]:
     return [*required, *MOOD_REQUIRED_BY_COMPANY.get((mood, company), [])]
 
 
+def mood_bans(moods: list[str]) -> list[str]:
+    """Los géneros que los ánimos elegidos sacan (MOOD_BANS), menos los que otro de esos ánimos pide."""
+    wanted = {g for m in moods for g in MOOD_GENRES[m]}
+    return [g for m in moods for g in MOOD_BANS.get(m, []) if g not in wanted]
+
+
+def banned_genres(answers: Answers) -> list[str]:
+    """Lo que no puede salir: lo evitado, lo que prohíbe la compañía, lo que sacan los ánimos y los documentales."""
+    return [*answers.avoid, *COMPANY_RULES[answers.company]["ban"], *mood_bans(answers.moods), *NEVER_GENRES]
+
+
 def discover_params(answers: Answers, owned_platforms: list[str], providers: dict[str, list[int]]) -> dict:
     """Parámetros de TMDB /discover/movie a partir de la encuesta. Función pura.
 
@@ -36,7 +49,7 @@ def discover_params(answers: Answers, owned_platforms: list[str], providers: dic
     - Las plataformas filtran solo si alguna tiene datos en TMDB: elegir solo plataformas que TMDB no lista
       en CR (Claro video, o el "Cine" que mandaba la app antes) no debe dejar la búsqueda vacía.
     """
-    banned = _ids([*answers.avoid, *COMPANY_RULES[answers.company]["ban"]])
+    banned = _ids(banned_genres(answers))
     mood_genres = _ids(n for m in answers.moods for n in mood_filter_genres(m, answers.company))
     wanted = [g for g in mood_genres if g not in banned]
     params: dict = {

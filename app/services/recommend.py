@@ -1,11 +1,11 @@
 import asyncio
 from itertools import zip_longest
 
-from app.catalog import COMPANY_RULES, GENRES
+from app.catalog import GENRES
 from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Answers, Candidate, Lang
-from app.services.filters import discover_params
+from app.services.filters import banned_genres, discover_params
 from app.services.movies import get_movie, get_platforms
 from app.services.reference import region_providers
 from app.services.sources import from_anchors, from_discover
@@ -51,7 +51,7 @@ async def build_candidates(
 ) -> list[Candidate]:
     anchors = tmdb_ids(answers.liked, answers.duelPicks, answers.boosted)
     excluded = {*anchors, *tmdb_ids(answers.seen, answers.disliked)}
-    banned = {GENRES[n] for n in [*answers.avoid, *COMPANY_RULES[answers.company]["ban"]] if n in GENRES}
+    banned = {GENRES[n] for n in banned_genres(answers) if n in GENRES}
     providers = await region_providers(tmdb, cache)
 
     recs = await from_anchors(tmdb, cache, anchors)

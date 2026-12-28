@@ -25,6 +25,13 @@ MOOD_GENRES: dict[str, list[str]] = {
 # Ánimos que piden más nota en discover que el piso general: "algo profundo" busca los dramas aclamados, no cualquiera
 MOOD_MIN_RATING: dict[str, float] = {"real": 7.3}
 
+# Géneros que un ánimo saca de las candidatas, salvo que otro ánimo elegido los pida: "algo profundo" es Aftersun,
+# The Father o Schindler, no El Padrino, Caracortada ni El club de la pelea
+MOOD_BANS: dict[str, list[str]] = {"real": ["Acción", "Crimen", "Thriller", "Ciencia ficción", "Aventura"]}
+
+# Lo que nunca se recomienda: MiPeli recomienda películas, no documentales
+NEVER_GENRES: list[str] = ["Documental"]
+
 # Ánimos cuyo filtro es más estricto que sus géneros: para "acurrucarme" no basta una aventura cualquiera,
 # tiene que ser animación o familiar (o romance, si se ve en pareja). Los demás géneros del ánimo solo suben el puntaje.
 MOOD_REQUIRED: dict[str, list[str]] = {"cozy": ["Animación", "Familia"]}
@@ -39,7 +46,7 @@ COMPANY_RULES: dict[str, dict[str, list[str]]] = {
 }
 
 AVOID_OPTIONS: list[str] = [
-    "Terror", "Romance", "Animación", "Documental", "Ciencia ficción", "Acción", "Comedia", "Drama", "Thriller",
+    "Terror", "Romance", "Animación", "Ciencia ficción", "Acción", "Comedia", "Drama", "Thriller",
     "Crimen", "Misterio", "Aventura", "Fantasía", "Familia", "Música", "Western", "Bélica", "Historia",
 ]
 

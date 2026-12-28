@@ -1,6 +1,6 @@
 from app.catalog import GENRES
 from app.schemas import Answers
-from app.services.filters import discover_params
+from app.services.filters import discover_params, mood_bans
 
 PROVIDERS = {"Netflix": [8], "HBO Max": [1899], "ViX": [457]}
 
@@ -15,14 +15,14 @@ def answers(**kw):
 def test_moods_become_or_genres():
     p = discover_params(answers(moods=["tension"]), [], PROVIDERS)
     assert p["with_genres"] == "53|80|9648"  # Thriller, Crimen, Misterio
-    assert "without_genres" not in p and "with_watch_providers" not in p
+    assert p["without_genres"] == "99" and "with_watch_providers" not in p  # los documentales nunca
 
 
 def test_avoid_and_family_ban_are_excluded_and_never_wanted():
     p = discover_params(answers(moods=["tension", "laugh"], company="family", avoid=["Romance"]), [], PROVIDERS)
     # La familia prohíbe Terror, Thriller y Crimen: del ánimo "tensión" solo queda Misterio
     assert p["with_genres"] == "35|9648"
-    assert p["without_genres"] == "27,53,80,10749"
+    assert p["without_genres"] == "27,53,80,99,10749"
 
 
 def test_runtime_and_quality_floor():
@@ -34,6 +34,12 @@ def test_runtime_and_quality_floor():
 def test_deep_mood_asks_for_acclaimed_dramas():
     p = discover_params(answers(moods=["real", "laugh"]), [], PROVIDERS)
     assert p["vote_average.gte"] == 7.3 and str(GENRES["Drama"]) in p["with_genres"].split("|")
+
+
+def test_deep_mood_drops_action_crime_and_thriller_unless_another_mood_wants_them():
+    without = discover_params(answers(moods=["real"]), [], PROVIDERS)["without_genres"].split(",")
+    assert {str(GENRES[g]) for g in ("Acción", "Crimen", "Thriller")} <= set(without)
+    assert mood_bans(["real", "tension"]) == ["Acción", "Ciencia ficción", "Aventura"]
 
 
 def test_platforms_filter_with_region_and_subscription_types():
