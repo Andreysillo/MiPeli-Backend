@@ -97,3 +97,16 @@ SUGGESTIONS: list[tuple[int, ...]] = [
     (155, 105, 329, 85),  # The Dark Knight, Back to the Future, Jurassic Park, Raiders of the Lost Ark
     (545611, 550, 37165, 546554),  # Everything Everywhere All at Once, Fight Club, The Truman Show, Knives Out
 ]
+
+# Insultos de odio (racistas, antisemitas, homófobos, capacitistas) que el buscador ignora, en inglés y español: ni
+# buscarlos da resultados ni salen películas que los lleven en el título. En minúsculas y sin tildes;
+# el plural con s se cubre solo.
+# Se comparan palabras completas y quedan fuera las que tienen un uso normal en títulos ("negro": El cisne negro).
+BLOCKED_ANYWHERE: list[str] = ["nigger", "faggot"]  # estos también pegados a otra palabra
+BLOCKED_TERMS: list[str] = [
+    "nigga", "niggah", "niglet", "negrata", "negroide", "sudaca", "panchito de mierda", "negro de mierda",
+    "indio de mierda", "moro de mierda", "chink", "gook", "jap", "wetback", "beaner", "spic", "kike", "raghead",
+    "towelhead", "sand monkey", "porch monkey", "jigaboo", "pickaninny", "darkie", "darky", "coon", "golliwog", "injun",
+    "fag", "tranny", "trannie", "shemale", "maricon", "maricones", "marica", "maricona", "travelo", "playo",
+    "retard", "mongolico", "white power", "sieg heil", "heil hitler",
+]

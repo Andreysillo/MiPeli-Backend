@@ -1,8 +1,10 @@
 import asyncio
+import re
+import unicodedata
 from datetime import timedelta
 
 from app.cache import get_or_fetch
-from app.catalog import GENRE_NAMES, REGION, TAGS
+from app.catalog import BLOCKED_ANYWHERE, BLOCKED_TERMS, GENRE_NAMES, REGION, TAGS
 from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Candidate, Lang
@@ -101,6 +103,16 @@ def normalize_query(q: str) -> str:
     return " ".join(q.split()).lower()
 
 
+LEET = str.maketrans("013457@$", "oieastas")
+BLOCKED = re.compile(rf"{'|'.join(BLOCKED_ANYWHERE)}|\b(?:{'|'.join(BLOCKED_TERMS)})[sz]?\b")
+
+
+def is_blocked(text: str) -> bool:
+    """Si lleva un término de BLOCKED_*, también con tildes, mayúsculas, guiones o números por letras."""
+    plain = "".join(ch for ch in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(ch))
+    return bool(BLOCKED.search(" ".join(re.findall(r"[a-z]+", plain.translate(LEET)))))
+
+
 async def _search(tmdb, cache, q: str, lang: Lang) -> list[dict]:
     async def fetch():
         data = await tmdb.get("/search/movie", query=q, language=TMDB_LANG[lang], include_adult="false")
@@ -108,6 +120,7 @@ async def _search(tmdb, cache, q: str, lang: Lang) -> list[dict]:
             {
                 "id": m["id"],
                 "title": m.get("title") or m.get("original_title") or "",
+                "original": m.get("original_title") or "",
                 "year": int(m["release_date"][:4]) if (m.get("release_date") or "")[:4].isdigit() else None,
                 "poster": f"{POSTER_BASE}{m['poster_path']}" if m.get("poster_path") else None,
                 "votes": m.get("vote_count", 0),
@@ -121,16 +134,21 @@ async def _search(tmdb, cache, q: str, lang: Lang) -> list[dict]:
 async def search_movies(tmdb, cache, q: str, lang: Lang) -> list[dict]:
     """Busca en los dos idiomas (en español TMDB no encuentra "parasite", que es como muchos la conocen),
     junta por id con el título en el idioma pedido y ordena por votos: la relevancia de TMDB pone primero
-    películas casi desconocidas. Caché de 12 h por idioma y búsqueda."""
+    películas casi desconocidas. Caché de 12 h por idioma y búsqueda. Con insultos de odio (BLOCKED_TERMS) no
+    busca, y omite las películas que los llevan en cualquiera de sus títulos."""
     q = normalize_query(q)
-    if not q:
+    if not q or is_blocked(q):
         return []
     other: Lang = "en" if lang == "es" else "es"
     found: dict[int, dict] = {}
+    hidden: set[int] = set()
     for results in (await _search(tmdb, cache, q, lang), await _search(tmdb, cache, q, other)):
         for m in results:
             found.setdefault(m["id"], m)  # gana el título del idioma pedido
-    return sorted(found.values(), key=lambda m: -m["votes"])[:MAX_RESULTS]
+            # .get: lo que ya estaba en caché antes de guardar el título original
+            if is_blocked(f"{m['title']} / {m.get('original', '')}"):
+                hidden.add(m["id"])
+    return sorted((m for m in found.values() if m["id"] not in hidden), key=lambda m: -m["votes"])[:MAX_RESULTS]
 
 
 async def get_candidates(tmdb, cache, ids: list[int], lang: Lang) -> dict[int, Candidate]:

@@ -30,7 +30,7 @@ uvicorn app.main:app --reload
 | `GET /health` | Public. Never touches the database (it is Render's health check) | |
 | `GET /health/db` | Public. Pings MongoDB, 503 if it fails. For an external monitor | |
 | `POST /recommend` | Public, so guests also get recommendations | 10 per minute |
-| `GET /search?q=&lang=` | Public | 60 per minute (debounce ~300 ms in the frontend) |
+| `GET /search?q=&lang=` (hate slurs return nothing) | Public | 60 per minute (debounce ~300 ms in the frontend) |
 | `GET /survey/duels?lang=&moods=&company=&avoid=` (`moods` and `avoid` repeat), `GET /survey/suggestions?lang=&seed=` | Public | 30 per minute |
 | `GET /movies?ids=&lang=&watch=` | Public. With `watch=true`, also today's platforms in Costa Rica and the IMDb rating (to reopen a saved survey) | 30 per minute, up to 50 TMDB ids per call (10 with `watch=true`) |
 | `POST /feedback` | Public and anonymous: "were the recommendations useful?" | 10 per minute |
@@ -89,7 +89,7 @@ app/main.py          FastAPI, CORS, lifespan that opens/closes Mongo, TMDB and O
 app/config.py        settings from environment variables
 app/deps.py          dependencies (clients, cache, repository, current user) that tests override
 app/cache.py         get_or_fetch with soft expiry and stale-if-error; MemoryCache when there is no database
-app/catalog.py       configuration: moods, company rules, genres, platform aliases, fallback duels and suggestions
+app/catalog.py       configuration: moods, company rules, genres, platform aliases, fallback duels, suggestions and search terms to hide
 app/services/duels.py  survey duels from the answers so far: well-known movies of each mood, least-alike pairs, one per saga
 app/clients/         TMDB (retries on 429/5xx) and OMDb adapters
 app/resilience.py    circuit breaker (OMDb only)

@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app.deps import get_cache, get_tmdb
 from app.main import app
 from app.routes import catalog
-from app.services.movies import MAX_RESULTS, search_movies
+from app.services.movies import MAX_RESULTS, is_blocked, search_movies
 
 
 def hit(id_, title, votes, date="2019-05-30", poster="/p.jpg"):
@@ -50,6 +50,26 @@ async def test_empty_query_does_not_call_tmdb(cache):
     tmdb = FakeTmdb({})
     assert await search_movies(tmdb, cache, "   ", "es") == []
     assert tmdb.calls == []
+
+
+@pytest.mark.parametrize("text", ["faggot", "FAGGOTS", "f4ggot", "Maricón", "maricones", "Faggotgirl", "white  power"])
+def test_hate_terms_are_blocked(text):
+    assert is_blocked(text)
+
+
+@pytest.mark.parametrize("text", ["El cisne negro", "Raccoon", "Japón", "The Mistress of Spices", "1917", "300"])
+def test_normal_titles_are_not_blocked(text):
+    assert not is_blocked(text)
+
+
+async def test_blocked_searches_and_titles_give_nothing(cache):
+    tmdb = FakeTmdb({
+        "es-MX": [hit(1, "Título limpio", 9), hit(2, "Otra", 5), hit(3, "Limpia", 4) | {"original_title": "Faggot"}],
+        "en-US": [hit(1, "The Faggots", 9)],
+    })
+    assert await search_movies(tmdb, cache, "Faggot", "es") == [] and tmdb.calls == []
+    # el título en otro idioma o el original también la descartan
+    assert [m["id"] for m in await search_movies(tmdb, cache, "otra", "es")] == [2]
 
 
 @pytest.fixture
