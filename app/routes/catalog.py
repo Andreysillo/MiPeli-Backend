@@ -1,3 +1,4 @@
+import random
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -52,10 +53,16 @@ async def duels(
 
 
 @router.get("/survey/suggestions", response_model=list[Candidate], dependencies=[Depends(survey_limit)])
-async def suggestions(tmdb: Tmdb, cache: Cache, lang: Lang = "es"):
-    """Películas para tocar si no se les ocurre una favorita."""
-    movies = await get_candidates(tmdb, cache, SUGGESTIONS, lang)
-    return [movies[i] for i in SUGGESTIONS if i in movies]
+async def suggestions(
+    tmdb: Tmdb, cache: Cache, lang: Lang = "es", seed: Annotated[str | None, Query(max_length=40)] = None
+):
+    """Películas para tocar si no se les ocurre una favorita: una de cada grupo de SUGGESTIONS, en orden al azar.
+    Con la misma `seed` salen las mismas (la encuesta manda la suya: no cambian al recargar ni al cambiar de idioma)."""
+    rng = random.Random(seed)
+    ids = [rng.choice(group) for group in SUGGESTIONS]
+    rng.shuffle(ids)
+    movies = await get_candidates(tmdb, cache, ids, lang)
+    return [movies[i] for i in ids if i in movies]
 
 
 def parse_ids(raw: str, most: int = MAX_IDS) -> list[int]:

@@ -81,8 +81,19 @@ DUELS: list[tuple[int, int]] = [
     (496243, 129),  # Parasite / Spirited Away
     (949, 76),  # Heat / Before Sunrise
 ]
-SUGGESTIONS: list[int] = [
-    496243, 27205, 157336, 354912,  # Parasite, Inception, Interstellar, Coco
-    419430, 313369, 244786, 129,  # Get Out, La La Land, Whiplash, Spirited Away
-    670, 545611, 120467, 807,  # Oldboy, Everything Everywhere All at Once, The Grand Budapest Hotel, Seven
+# Un grupo por tipo de película: en cada encuesta sale una al azar de cada uno, así siempre hay variedad.
+# Todas muy conocidas: son para reconocer una favorita, no para descubrir
+SUGGESTIONS: list[tuple[int, ...]] = [
+    (4935, 2062, 324857, 354912),  # Howl's Moving Castle, Ratatouille, Into the Spider-Verse, Coco
+    (157336, 603, 335984, 38),  # Interstellar, The Matrix, Blade Runner 2049, Eternal Sunshine
+    (210577, 146233, 274, 1949),  # Gone Girl, Prisoners, The Silence of the Lambs, Zodiac
+    (680, 238, 769, 1422),  # Pulp Fiction, The Godfather, Goodfellas, The Departed
+    (313369, 4348, 122906, 76),  # La La Land, Pride & Prejudice, About Time, Before Sunrise
+    (8363, 18785, 120467, 773),  # Superbad, The Hangover, The Grand Budapest Hotel, Little Miss Sunshine
+    (419430, 694, 493922, 348),  # Get Out, The Shining, Hereditary, Alien
+    (120, 98, 76341, 438631),  # The Fellowship of the Ring, Gladiator, Mad Max: Fury Road, Dune
+    (489, 244786, 278, 13),  # Good Will Hunting, Whiplash, The Shawshank Redemption, Forrest Gump
+    (496243, 265195, 194, 598),  # Parasite, Relatos salvajes, Amélie, Cidade de Deus
+    (155, 105, 329, 85),  # The Dark Knight, Back to the Future, Jurassic Park, Raiders of the Lost Ark
+    (545611, 550, 37165, 546554),  # Everything Everywhere All at Once, Fight Club, The Truman Show, Knives Out
 ]

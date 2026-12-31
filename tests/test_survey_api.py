@@ -55,10 +55,21 @@ def test_a_failing_movie_drops_only_its_duel(client):
     assert [a["id"] for a, _ in r.json()] == [a for a, _ in DUELS[1:]]
 
 
-def test_suggestions_keep_their_order_and_skip_failures(client):
-    r = client(FakeTmdb(broken={SUGGESTIONS[1]})).get("/survey/suggestions", params={"lang": "en"})
-    assert [m["id"] for m in r.json()] == [SUGGESTIONS[0], *SUGGESTIONS[2:]]
-    assert r.json()[0]["title"] == f"m{SUGGESTIONS[0]}"
+def test_suggestions_take_one_of_each_group_and_depend_on_the_seed(client):
+    c = client(FakeTmdb())
+
+    def ids(**params):
+        return [m["id"] for m in c.get("/survey/suggestions", params=params).json()]
+
+    first = ids(seed="1")
+    assert len(first) == len(SUGGESTIONS) and all(len(set(first) & set(group)) == 1 for group in SUGGESTIONS)
+    assert ids(seed="1", lang="en") == first  # la misma encuesta en otro idioma
+    assert ids(seed="2") != first
+
+
+def test_suggestions_skip_failures(client):
+    r = client(FakeTmdb(broken=SUGGESTIONS[1])).get("/survey/suggestions", params={"lang": "en"})
+    assert len(r.json()) == len(SUGGESTIONS) - 1 and r.json()[0]["title"] == f"m{r.json()[0]['id']}"
 
 
 def test_movies_by_id_keep_the_order_and_skip_failures(client):
