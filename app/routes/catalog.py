@@ -45,11 +45,13 @@ async def duels(
     moods: Annotated[list[Mood] | None, Query(max_length=2)] = None,
     company: Company = "solo",
     avoid: Annotated[list[str] | None, Query()] = None,
+    seed: Annotated[str | None, Query(max_length=40)] = None,
 ):
     """Los duelos de la encuesta según lo ya contestado: `moods` y `avoid` se repiten (?moods=feel&moods=laugh).
-    Lo que no es un género del catálogo en `avoid` se ignora."""
+    Lo que no es un género del catálogo en `avoid` se ignora. Con la misma `seed` salen los mismos duelos:
+    la encuesta manda la suya y así no cambian a mitad de camino al recargar ni al cambiar de idioma."""
     known = [g for g in avoid or [] if g in GENRES]
-    return await build_duels(tmdb, cache, moods or [], company, known, lang)
+    return await build_duels(tmdb, cache, moods or [], company, known, lang, random.Random(seed))
 
 
 @router.get("/survey/suggestions", response_model=list[Candidate], dependencies=[Depends(survey_limit)])

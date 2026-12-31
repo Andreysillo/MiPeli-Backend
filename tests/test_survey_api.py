@@ -6,6 +6,7 @@ from app.clients.tmdb import TmdbError
 from app.deps import get_cache, get_tmdb
 from app.main import app
 from app.routes import catalog
+from app.services.duels import DUEL_COUNT
 
 
 class FakeTmdb:
@@ -14,6 +15,9 @@ class FakeTmdb:
 
     async def get(self, path, **params):
         self.calls += 1
+        if path == "/discover/movie":
+            good = {"genre_ids": [], "vote_count": 5000, "vote_average": 8}
+            return {"results": [{"id": i, **good} for i in range(100, 120)]}
         mid = int(path.split("/")[2])
         if mid in self.broken:
             raise TmdbError("caído")
@@ -53,6 +57,18 @@ def test_duels_come_in_pairs_with_posters_and_are_cached(client):
 def test_a_failing_movie_drops_only_its_duel(client):
     r = client(FakeTmdb(broken={DUELS[0][1]})).get("/survey/duels")
     assert [a["id"] for a, _ in r.json()] == [a for a, _ in DUELS[1:]]
+
+
+def test_duels_depend_on_the_seed_and_not_on_the_language(client):
+    c = client(FakeTmdb())
+
+    def ids(**params):
+        return [[m["id"] for m in pair] for pair in c.get("/survey/duels", params={"moods": "feel", **params}).json()]
+
+    first = ids(seed="1")
+    assert len(first) == DUEL_COUNT
+    assert ids(seed="1", lang="en") == first  # la misma encuesta en otro idioma
+    assert ids(seed="2") != first
 
 
 def test_suggestions_take_one_of_each_group_and_depend_on_the_seed(client):

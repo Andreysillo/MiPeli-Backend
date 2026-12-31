@@ -31,7 +31,7 @@ uvicorn app.main:app --reload
 | `GET /health/db` | Public. Pings MongoDB, 503 if it fails. For an external monitor | |
 | `POST /recommend` | Public, so guests also get recommendations | 10 per minute |
 | `GET /search?q=&lang=` (hate slurs return nothing) | Public | 60 per minute (debounce ~300 ms in the frontend) |
-| `GET /survey/duels?lang=&moods=&company=&avoid=` (`moods` and `avoid` repeat), `GET /survey/suggestions?lang=&seed=` | Public | 30 per minute |
+| `GET /survey/duels?lang=&moods=&company=&avoid=&seed=` (`moods` and `avoid` repeat), `GET /survey/suggestions?lang=&seed=` | Public | 30 per minute |
 | `GET /movies?ids=&lang=&watch=` | Public. With `watch=true`, also today's platforms in Costa Rica and the IMDb rating (to reopen a saved survey) | 30 per minute, up to 50 TMDB ids per call (10 with `watch=true`) |
 | `POST /feedback` | Public and anonymous: "were the recommendations useful?" | 10 per minute |
 | `GET`, `POST`, `DELETE /surveys` (all of the account's, before deleting it), `PATCH`, `DELETE /surveys/{id}` | `Authorization: Bearer <Firebase ID token>` | |
