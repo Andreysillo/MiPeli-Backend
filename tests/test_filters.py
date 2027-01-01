@@ -25,6 +25,25 @@ def test_avoid_and_family_ban_are_excluded_and_never_wanted():
     assert p["without_genres"] == "27,53,80,99,10749"
 
 
+def test_a_scare_ignores_the_company_and_cannot_avoid_horror():
+    alone = discover_params(answers(moods=["scare"], avoid=["Romance"]), [], PROVIDERS)
+    family = answers(moods=["scare"], company="family", avoid=["Romance", "Terror"])
+    assert discover_params(family, [], PROVIDERS) == alone
+    assert alone["with_genres"] == "27" and alone["without_genres"] == "99,10749"
+    assert discover_params(answers(moods=["scare", "laugh"]), [], PROVIDERS)["with_genres"] == "27"
+
+
+def test_family_asks_for_an_age_rating_except_for_a_scare():
+    assert discover_params(answers(company="family"), [], PROVIDERS)["certification.lte"] == "PG-13"
+    for other in (answers(), answers(moods=["scare"], company="family")):
+        assert "certification.lte" not in discover_params(other, [], PROVIDERS)
+
+
+def test_the_genres_of_the_mood_cannot_be_avoided():
+    p = discover_params(answers(moods=["laugh"], avoid=["Comedia", "Drama"]), [], PROVIDERS)
+    assert p["with_genres"] == "35" and p["without_genres"] == "18,99"
+
+
 def test_runtime_and_quality_floor():
     p = discover_params(answers(maxRuntime=100), [], PROVIDERS)
     assert p["with_runtime.lte"] == 100 and p["vote_count.gte"] == 300 and p["vote_average.gte"] == 6.3

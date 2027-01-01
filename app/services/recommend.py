@@ -1,7 +1,7 @@
 import asyncio
 from itertools import zip_longest
 
-from app.catalog import GENRES
+from app.catalog import GENRES, MOOD_GENRES
 from app.clients.omdb import imdb_rating
 from app.clients.tmdb import TmdbError
 from app.schemas import Answers, Candidate, Lang
@@ -71,6 +71,12 @@ async def build_candidates(
     if ANIMATION in params.get("with_genres", "").split("|"):
         without = ",".join(filter(None, [params.get("without_genres"), ANIMATION]))
         sources.append(await from_discover(tmdb, cache, {**params, "without_genres": without}))
+    # Un susto y otro ánimo: además del terror en general, el que también es de lo otro (con "reír", Shaun of the Dead)
+    if "scare" in answers.moods:
+        for genre in (g for m in answers.moods if m != "scare" for g in MOOD_GENRES[m]):
+            if GENRES[genre] not in banned:
+                both = f"{GENRES['Terror']},{GENRES[genre]}"
+                sources.append(await from_discover(tmdb, cache, {**params, "with_genres": both}))
     picks = shortlist(merge(*sources), excluded, banned)
 
     allowed = platform_filter(owned_platforms, providers)
